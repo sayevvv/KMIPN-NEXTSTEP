@@ -6,7 +6,7 @@ import DashboardTabs from '@/components/DashboardTabs';
 import Link from 'next/link';
 import GuardedLink from '@/components/GuardedLink';
 import DashboardHydrator from '@/components/DashboardHydrator';
-import LidmInfoButton from '@/components/LidmInfoButton';
+import HologyInfoButton from '@/components/HologyInfoButton';
 
 // Async section components (server) ------------------
 async function InProgressSection({ promise }: { promise: Promise<any[]> }) {
@@ -125,7 +125,7 @@ export default async function DashboardHomePage() {
               Buat Rencana Belajar
             </GuardedLink>
             <div className="inline-flex">
-              <LidmInfoButton />
+              <HologyInfoButton />
             </div>
           </div>
         </div>

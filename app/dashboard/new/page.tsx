@@ -5,7 +5,9 @@
 import { useState, useEffect, useRef, FormEvent, Fragment } from "react";
 import { useToast } from '@/components/ui/ToastProvider';
 import { z } from "zod";
-import RoadmapGraph from "@/components/RoadmapGraph";
+import dynamic from 'next/dynamic';
+import { GraphSkeleton, FormSkeleton } from '@/components/skeletons/NewRoadmapSkeleton';
+const RoadmapGraph = dynamic(() => import('@/components/RoadmapGraph'), { ssr: false, loading: () => <GraphSkeleton /> });
 import RoadmapPlaceholder from "@/components/RoadmapPlaceholder"; // Impor komponen baru
 import { Transition } from "@headlessui/react";
 import { useSession } from "next-auth/react";
@@ -114,6 +116,31 @@ export default function NewRoadmapPage() {
   const { show } = useToast();
   const [roadmapData, setRoadmapData] = useState<RoadmapData | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  // Lazy mount gate for heavy graph (wait until container visible)
+  const graphVisibleRef = useRef(false);
+  const graphContainerRef = useRef<HTMLDivElement | null>(null);
+  const [graphShouldMount, setGraphShouldMount] = useState(false);
+  useEffect(() => {
+    if (graphVisibleRef.current) return; // already triggered
+    const el = graphContainerRef.current;
+    if (!el) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      setGraphShouldMount(true);
+      graphVisibleRef.current = true;
+      return;
+    }
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          graphVisibleRef.current = true;
+          setGraphShouldMount(true);
+          io.disconnect();
+        }
+      });
+    }, { rootMargin: '120px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
   const [genActive, setGenActive] = useState(false); // cross-tab gate: sedang generate
   const [error, setError] = useState<string | null>(null);
   const [selectedMilestone, setSelectedMilestone] = useState<Milestone | null>(null);
@@ -596,7 +623,7 @@ export default function NewRoadmapPage() {
 
   return (
     isSessionLoading ? (
-      <div className="flex h-full items-center justify-center"><p>Loading session...</p></div>
+      <div className="flex h-full"><FormSkeleton /></div>
     ) : (
   <div className="flex h-full flex-col lg:flex-row">
   <div className="w-full lg:w-[400px] bg-white dark:bg-black p-4 sm:p-6 lg:p-8 flex flex-col flex-shrink-0 lg:min-h-0 border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-slate-800">
@@ -749,7 +776,19 @@ export default function NewRoadmapPage() {
                     </div>
                   )}
                 </div>
-                <button type="submit" disabled={isLoading || genActive} className="w-full px-4 py-3 font-semibold text-white transition-all duration-200 bg-blue-600 rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:bg-slate-400 disabled:cursor-not-allowed">{(isLoading || genActive) ? 'Membuat Roadmap...' : 'Buat Roadmap'}</button>
+                <button
+                  type="submit"
+                  disabled={isLoading || genActive}
+                  aria-busy={isLoading || genActive}
+                  className="relative w-full px-4 py-3 font-semibold text-white transition-all duration-200 bg-blue-600 rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:bg-slate-400 disabled:cursor-not-allowed"
+                >
+                  {(isLoading || genActive) && (
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 inline-flex items-center" aria-hidden>
+                      <span className="h-4 w-4 rounded-full border-2 border-white/60 border-t-transparent animate-spin" />
+                    </span>
+                  )}
+                  <span>{(isLoading || genActive) ? 'Membuat Roadmap...' : 'Buat Roadmap'}</span>
+                </button>
               </div>
             </form>
             {error && (<div className="p-3 mt-4 text-sm text-red-700 bg-red-100 border border-red-200 rounded-lg"><strong>Oops!</strong> {error}</div>)}
@@ -787,15 +826,17 @@ export default function NewRoadmapPage() {
               )}
               {chatLoading && <TypingBubble />}
             </div>
-            <form onSubmit={handleChatSubmit} className="border-t border-slate-200 dark:border-slate-800 pt-3 flex items-center gap-2">
+            <form onSubmit={handleChatSubmit} className="border-t border-slate-200 dark:border-slate-800 pt-3 flex items-center gap-2" aria-busy={chatLoading}>
               <input
                 value={chatInput}
                 onChange={(e)=>setChatInput(e.target.value)}
                 placeholder="Tulis instruksi edit…"
-                className="flex-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                disabled={chatLoading || genActive}
+                className="flex-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-60"
               />
-              <button disabled={chatLoading || !chatInput.trim()} className="rounded-lg bg-blue-600 text-white px-3 py-2 text-sm font-medium disabled:bg-slate-400">
-                Kirim
+              <button disabled={chatLoading || !chatInput.trim() || genActive} className="relative rounded-lg bg-blue-600 text-white px-3 py-2 text-sm font-medium disabled:bg-slate-400 disabled:cursor-not-allowed">
+                {chatLoading && <span className="absolute -left-6 top-1/2 -translate-y-1/2 h-4 w-4 rounded-full border-2 border-white/60 border-t-transparent animate-spin" aria-hidden />}
+                <span>{chatLoading ? '...' : 'Kirim'}</span>
               </button>
             </form>
           </>
@@ -856,15 +897,19 @@ export default function NewRoadmapPage() {
           </div>
         )}
 
-        <div className={cn(
+        <div ref={graphContainerRef} className={cn(
           "relative flex-1 min-h-0 overflow-hidden"
-        )}>
+        )} aria-live="polite" aria-busy={(!showTextView && roadmapData && !graphShouldMount) || isLoading}>
           {/* Konten utama: Graph atau Teks */}
           {roadmapData ? (
             showTextView ? (
               <RoadmapTextView data={roadmapData} onClick={handleNodeClick} />
-            ) : (
+            ) : graphShouldMount ? (
               <RoadmapGraph data={roadmapData} onNodeClick={handleNodeClick} promptMode={activePromptMode} />
+            ) : (
+              <div role="status" aria-label="Memuat grafik roadmap" className="h-full">
+                <GraphSkeleton />
+              </div>
             )
           ) : (
             <RoadmapPlaceholder isLoading={isLoading} />

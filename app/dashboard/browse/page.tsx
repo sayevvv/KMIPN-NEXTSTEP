@@ -1,10 +1,11 @@
 // app/dashboard/browse/page.tsx
 import Link from 'next/link';
-import RoadmapCard from '@/components/RoadmapCard';
+// RoadmapCard removed from direct usage; listing moved to client hydrator
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/auth.config';
 import { prisma } from '@/lib/prisma';
-import BrowseSignupClient from './signup-client';
+import BrowseHydrator from '@/components/BrowseHydrator';
+// keep sidebar signup inside hydrator
 
 type BrowseParams = { q?: string; sort?: string; page?: string; pageSize?: string };
 async function getData(params: BrowseParams) {
@@ -93,7 +94,7 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
       <header className="p-6 sm:p-8 border-b border-slate-200 dark:border-slate-800 sticky top-0 bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm z-10">
         <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-slate-900 dark:text-slate-100">Jelajahi Roadmap</h1>
         <p className="mt-1 text-slate-500 dark:text-slate-400 hidden sm:block">Koleksi roadmap yang dipublikasikan pengguna.</p>
-        <form action="" className="mt-4 flex items-center gap-3">
+        <form action="" className="mt-4 flex items-center gap-3" role="search" aria-label="Cari Roadmap">
           <input name="q" defaultValue={q} placeholder="Cari roadmap…" className="w-full max-w-md px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400" />
           <select name="sort" defaultValue={sort} className="px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100">
             <option value="newest">Terbaru</option>
@@ -104,31 +105,7 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
           <input type="hidden" name="pageSize" value={pageSize} />
         </form>
       </header>
-      <div className="flex gap-8 p-6 md:p-8">
-        <div className="flex-1 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 auto-rows-fr">
-          {data?.items?.map((item: any) => {
-            const own = s?.user?.id && s.user.id === item.userId;
-            return (
-              <div key={item.id} className="h-full">
-                <RoadmapCard
-                  item={item}
-                  hideInlineTopics={false}
-                  hideRatings={own}
-                  own={!!own}
-                  showBottomChip
-                  bottomMetaAlign
-                />
-              </div>
-            );
-          })}
-        </div>
-        {!isLoggedIn && (
-          <div className="hidden xl:block w-80 shrink-0 pt-2">
-            <BrowseSignupClient />
-          </div>
-        )}
-      </div>
-      {/* Pagination */}
+      <BrowseHydrator items={data?.items || []} isLoggedIn={isLoggedIn} />
       <div className="px-8 pb-10 flex items-center justify-between text-sm text-slate-600 dark:text-slate-400">
         <div>Halaman {data?.page || page} dari {data?.totalPages || 1}</div>
         <div className="flex items-center gap-2">

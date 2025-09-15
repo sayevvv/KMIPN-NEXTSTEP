@@ -10,8 +10,11 @@ import Link from "next/link";
 
 // Font loader must be at module scope (Next.js requirement)
 const space = Space_Grotesk({ subsets: ["latin"], weight: ["400","500","600","700"] });
+// Storage key (renamed from lidmInfoShown -> hologyInfoShown with backward compatibility)
+const STORAGE_KEY_NEW = 'hologyInfoShown';
+const STORAGE_KEY_OLD = 'lidmInfoShown';
 
-export default function LidmInfoButton() {
+export default function HologyInfoButton() {
   const [open, setOpen] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
   const { data: session } = useSession();
@@ -24,10 +27,14 @@ export default function LidmInfoButton() {
     attemptedAutoOpen.current = true;
     try {
       if (typeof window === 'undefined') return;
-      const seen = localStorage.getItem('lidmInfoShown');
+      // migrate old key if exists
+      if (localStorage.getItem(STORAGE_KEY_OLD) && !localStorage.getItem(STORAGE_KEY_NEW)) {
+        localStorage.setItem(STORAGE_KEY_NEW, '1');
+      }
+      const seen = localStorage.getItem(STORAGE_KEY_NEW);
       if (!seen) {
         setOpen(true);
-        localStorage.setItem('lidmInfoShown', '1');
+        localStorage.setItem(STORAGE_KEY_NEW, '1');
       }
     } catch {}
   }, [session]);
@@ -35,7 +42,7 @@ export default function LidmInfoButton() {
   // Persist flag when user manually opens (in case script blocked earlier)
   useEffect(() => {
     if (open) {
-      try { if (typeof window !== 'undefined') localStorage.setItem('lidmInfoShown', '1'); } catch {}
+      try { if (typeof window !== 'undefined') localStorage.setItem(STORAGE_KEY_NEW, '1'); } catch {}
     }
   }, [open]);
 
@@ -47,10 +54,10 @@ export default function LidmInfoButton() {
         className="inline-flex items-center gap-2 rounded-xl border border-blue-200/70 bg-white/70 px-6 py-3 text-sm font-semibold text-slate-700 shadow-sm backdrop-blur hover:bg-white/90 hover:border-blue-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:border-white/10 dark:bg-white/[0.07] dark:text-white dark:hover:bg-white/10 dark:focus:ring-offset-0"
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-controls="lidm-info-modal"
+        aria-controls="hology-info-modal"
       >
         <Compass className="h-4 w-4 text-blue-600 dark:text-sky-400" />
-        Panduan LIDM
+        Panduan Hology 8.0
       </button>
 
       <Transition.Root show={open} as={Fragment}>
@@ -85,7 +92,7 @@ export default function LidmInfoButton() {
                 leaveTo="opacity-0 translate-y-2 sm:translate-y-0 sm:scale-95"
               >
                 <Dialog.Panel
-                  id="lidm-info-modal"
+                  id="hology-info-modal"
                   className="w-full max-w-3xl transform overflow-hidden rounded-2xl border border-slate-200/70 bg-white text-left align-middle shadow-xl ring-1 ring-black/5 transition-all dark:border-white/10 dark:bg-[#0b0b0b]"
                 >
                   {/* Header */}
