@@ -3,7 +3,18 @@ import React, { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
 import ReaderHeroImageServer from '@/components/ReaderHeroImageServer';
 import PrefetchImage from '@/components/PrefetchImage';
-import FlashcardsInline from '@/components/FlashcardsInline';
+import dynamic from 'next/dynamic';
+// Lazy load flashcards to avoid blocking initial material paint
+const FlashcardsInline = dynamic(() => import('@/components/FlashcardsInline'), {
+  loading: () => (
+    <div className="mt-10 space-y-3" aria-hidden>
+      <div className="h-4 w-32 bg-slate-200 rounded animate-pulse" />
+      <div className="h-3 w-full bg-slate-200 rounded animate-pulse" />
+      <div className="h-3 w-5/6 bg-slate-200 rounded animate-pulse" />
+      <div className="h-3 w-2/3 bg-slate-200 rounded animate-pulse" />
+    </div>
+  )
+});
 import NextMaterialLink from '@/components/NextMaterialLink';
 
 interface MaterialNode {
@@ -31,6 +42,9 @@ export default function IncrementalMaterial({ roadmapId, m, s, initialMaterial, 
   const [material, setMaterial] = useState<MaterialNode | null>(initialMaterial);
   const [loading, setLoading] = useState(!initialMaterial);
   const [error, setError] = useState<string | null>(null);
+  const [sources, setSources] = useState<{ title: string; url: string }[] | null>(null);
+  const [sourcesLoading, setSourcesLoading] = useState(false);
+  const [sourcesError, setSourcesError] = useState<string | null>(null);
   // Background generation disabled per new flow (only first node auto, others manual)
   // const [backgroundGen, setBackgroundGen] = useState(false);
   // Reset state when navigation (m,s) changes.
@@ -38,6 +52,8 @@ export default function IncrementalMaterial({ roadmapId, m, s, initialMaterial, 
     setMaterial(initialMaterial);
     setError(null);
     setLoading(!initialMaterial);
+    setSources(null);
+    setSourcesError(null);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [m, s, initialMaterial]);
 
@@ -80,19 +96,74 @@ export default function IncrementalMaterial({ roadmapId, m, s, initialMaterial, 
     return () => { aborted = true; };
   }, [material, roadmapId, m, s, fetchRoadmapAndExtract]);
 
+  // Fetch enriched explanation sources once material is available (do not block main material render)
+  useEffect(() => {
+    let aborted = false;
+    (async () => {
+      if (!material) return; // need material context
+      // Build lightweight topic + detail for explanation endpoint
+      const topic = material.title?.slice(0, 120) || 'Materi';
+      const bodyPreview = (material.body || '').split(/\n+/).slice(0,4).join('\n').slice(0, 600);
+      setSourcesLoading(true); setSourcesError(null);
+      try {
+        const res = await fetch('/api/generate-explanation', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ topic, details: bodyPreview })
+        });
+        if (!res.ok) {
+          throw new Error('Gagal memuat sumber');
+        }
+        const j = await res.json();
+        if (!aborted && Array.isArray(j?.sources)) {
+          setSources(j.sources.filter((s: any) => s && s.title && s.url));
+        }
+      } catch (e: any) {
+        if (!aborted) setSourcesError(e.message || 'Gagal memuat sumber');
+      } finally {
+        if (!aborted) setSourcesLoading(false);
+      }
+    })();
+    return () => { aborted = true; };
+  }, [material]);
+
   // Removed background generation logic.
 
   if (loading) {
     return (
-      <div className="space-y-4">
-        <div className="h-6 w-1/2 bg-slate-200 animate-pulse rounded" />
-        <div className="space-y-2">
-          <div className="h-4 w-full bg-slate-200 animate-pulse rounded" />
-          <div className="h-4 w-5/6 bg-slate-200 animate-pulse rounded" />
-          <div className="h-4 w-3/5 bg-slate-200 animate-pulse rounded" />
+      <article className="mb-10" aria-busy="true" aria-label="Memuat materi">
+        {/* Hero image placeholder */}
+        <div className="w-full h-48 md:h-56 rounded-lg bg-slate-200 animate-pulse" />
+        {/* Title */}
+        <div className="mt-6 h-6 w-2/3 max-w-xl bg-slate-200 rounded animate-pulse" />
+        {/* Body lines */}
+        <div className="mt-4 space-y-2">
+          <div className="h-4 w-full bg-slate-200 rounded animate-pulse" />
+          <div className="h-4 w-11/12 bg-slate-200 rounded animate-pulse" />
+          <div className="h-4 w-5/6 bg-slate-200 rounded animate-pulse" />
+          <div className="h-4 w-2/3 bg-slate-200 rounded animate-pulse" />
         </div>
-        <div className="text-xs text-slate-500">Menyiapkan materi…</div>
-      </div>
+        {/* Points placeholder */}
+        <div className="mt-6 space-y-3">
+          <div className="h-4 w-40 bg-slate-200 rounded animate-pulse" />
+          <div className="h-4 w-52 bg-slate-200 rounded animate-pulse" />
+          <div className="h-4 w-32 bg-slate-200 rounded animate-pulse" />
+        </div>
+        {/* Sources placeholder */}
+        <div className="mt-8 border-t border-slate-200 pt-6 space-y-3">
+          <div className="h-4 w-44 bg-slate-200 rounded animate-pulse" />
+          <div className="h-3 w-3/4 bg-slate-200 rounded animate-pulse" />
+          <div className="h-3 w-2/3 bg-slate-200 rounded animate-pulse" />
+        </div>
+        {/* Flashcards placeholder via dynamic loader already handled */}
+        <div className="mt-10 space-y-3" aria-hidden>
+          <div className="h-4 w-32 bg-slate-200 rounded animate-pulse" />
+          <div className="h-3 w-full bg-slate-200 rounded animate-pulse" />
+          <div className="h-3 w-5/6 bg-slate-200 rounded animate-pulse" />
+          <div className="h-3 w-2/3 bg-slate-200 rounded animate-pulse" />
+        </div>
+        <div className="mt-4 text-xs text-slate-500">Menyiapkan materi…</div>
+      </article>
     );
   }
   if (error) {
@@ -129,6 +200,31 @@ export default function IncrementalMaterial({ roadmapId, m, s, initialMaterial, 
           ))}
         </div>
       ) : null}
+      {/* Sources (Sumber Referensi) */}
+      <div className="mt-8 border-t border-slate-200 pt-6">
+        <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-2">Sumber Referensi
+          {sourcesLoading ? <span className="text-xs font-normal text-slate-500">(memuat…)</span> : null}
+        </h3>
+        {sourcesError && !sourcesLoading ? (
+          <div className="mt-2 text-xs text-red-600">{sourcesError}</div>
+        ) : null}
+        {!sourcesLoading && (!sources || !sources.length) && !sourcesError ? (
+          <div className="mt-2 text-xs text-slate-500">Belum ada sumber ditemukan.</div>
+        ) : null}
+        <ul className="mt-3 space-y-2">
+          {sources?.map((sRef, idx) => (
+            <li key={idx} className="group">
+              <a
+                href={sRef.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-sm text-blue-700 hover:text-blue-900 underline decoration-blue-300 hover:decoration-blue-500 break-words"
+              >{sRef.title}</a>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-4 text-[11px] text-slate-500 leading-relaxed">Sumber diambil otomatis untuk memberi referensi lanjutan. Verifikasi informasi jika digunakan untuk keputusan penting.</p>
+      </div>
       <FlashcardsInline initialCtx={{ title: material?.title || '', body: material?.body || '', points: Array.isArray(material?.points) ? material.points : [], roadmapId, m, s }} />
       <div className="mt-10 flex items-center justify-between">
         <span />

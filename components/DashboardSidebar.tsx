@@ -10,23 +10,57 @@ import { useEffect, useState } from 'react';
 import ThemeToggle from './ui/ThemeToggle';
 import LoginGateModal from './LoginGateModal';
 
-// Komponen internal untuk tautan di sidebar
-const SidebarLink = ({ href, icon: Icon, label, expanded, exact = false }: { href: string; icon: React.ElementType; label: string; expanded: boolean; exact?: boolean }) => {
-  const pathname = usePathname();
-  const isActive = exact ? pathname === href : pathname.startsWith(href);
+// Central nav config ensures consistency & single source of truth
+interface NavItem { key: string; href: string; label: string; icon: React.ElementType; exact?: boolean; auth?: 'required' | 'guest-ok'; }
 
+const NAV_ITEMS: NavItem[] = [
+  { key: 'home', href: '/dashboard', label: 'Beranda', icon: HomeIcon, exact: true },
+  { key: 'new', href: '/dashboard/new', label: 'Buat Roadmap', icon: PlusSquare, auth: 'guest-ok' },
+  { key: 'browse', href: '/dashboard/browse', label: 'Jelajahi', icon: Search },
+  { key: 'mine', href: '/dashboard/roadmaps', label: 'Roadmap Saya', icon: ListChecks, auth: 'guest-ok' },
+  { key: 'profile', href: '/dashboard/profile', label: 'Profil', icon: UserIcon, auth: 'guest-ok' },
+  { key: 'settings', href: '/dashboard/settings', label: 'Settings', icon: SettingsIcon }
+];
+
+const IconWrapper = ({ Icon, active }: { Icon: React.ElementType; active: boolean }) => (
+  <Icon
+    className={`h-5 w-5 transition-colors ${active ? 'text-slate-900 dark:text-white' : 'text-slate-500 dark:text-neutral-400 group-hover:text-slate-700 dark:group-hover:text-neutral-200'}`}
+    strokeWidth={2}
+    aria-hidden="true"
+  />
+);
+
+const SidebarLink = ({ item, expanded, isActive, onGate }: { item: NavItem; expanded: boolean; isActive: boolean; onGate?: () => void }) => {
+  const commonClasses = `${expanded ? 'flex h-10 w-full items-center gap-3 rounded-lg px-3' : 'flex h-12 w-12 items-center justify-center rounded-lg'} group relative focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-black transition-colors`;
+  const palette = isActive
+    ? 'bg-slate-100 text-slate-900 dark:bg-[#0f0f0f] dark:text-white'
+    : 'text-slate-500 hover:bg-slate-100 dark:text-neutral-400 dark:hover:bg-[#0f0f0f]';
+  const content = (<>
+    <IconWrapper Icon={item.icon} active={isActive} />
+    {expanded && <span className="text-sm font-medium truncate">{item.label}</span>}
+  </>);
+  if (onGate) {
+    return (
+      <button
+        type="button"
+        onClick={onGate}
+        title={item.label}
+        className={`${commonClasses} ${palette}`}
+        aria-label={item.label}
+      >
+        {content}
+      </button>
+    );
+  }
   return (
     <Link
-      href={href}
-      title={label}
-      className={`${expanded ? 'flex h-10 w-full items-center gap-3 rounded-lg px-3' : 'flex h-12 w-12 items-center justify-center rounded-lg'} transition-colors group ${
-        isActive
-          ? 'bg-slate-100 text-slate-900 dark:bg-[#0f0f0f] dark:text-white'
-          : 'text-slate-500 hover:bg-slate-100 dark:text-neutral-400 dark:hover:bg-[#0f0f0f] hover-text-glow hover-icon-glow'
-      }`}
+      href={item.href}
+      title={item.label}
+      aria-label={item.label}
+      aria-current={isActive ? 'page' : undefined}
+      className={`${commonClasses} ${palette}`}
     >
-      <Icon className="h-6 w-6" />
-      {expanded && <span className="text-sm font-medium truncate">{label}</span>}
+      {content}
     </Link>
   );
 };
@@ -81,55 +115,59 @@ export default function DashboardSidebar() {
         </Link>
       </div>
       <nav className={`flex flex-col gap-2 mt-4 w-full ${expanded ? 'items-stretch' : 'items-center'}`}>
-  <SidebarLink expanded={expanded} href="/dashboard" icon={HomeIcon} label="Beranda" exact />
-        {session ? (
-          <SidebarLink expanded={expanded} href="/dashboard/new" icon={PlusSquare} label="Buat Roadmap" />
-        ) : (
-          <button
-            type="button"
-            onClick={() => setGateOpen('/dashboard/new')}
-            className={`${expanded ? 'flex h-10 w-full items-center gap-3 rounded-lg px-3' : 'flex h-12 w-12 items-center justify-center rounded-lg'} text-slate-500 hover:bg-slate-100 dark:text-neutral-400 dark:hover:bg-[#0f0f0f]`}
-            title="Buat Roadmap"
-          >
-            <PlusSquare className="h-6 w-6" />
-            {expanded && <span className="text-sm font-medium truncate">Buat Roadmap</span>}
-          </button>
-        )}
-        <SidebarLink expanded={expanded} href="/dashboard/browse" icon={Search} label="Jelajahi" />
-        {session ? (
-          <SidebarLink expanded={expanded} href="/dashboard/roadmaps" icon={ListChecks} label="Roadmap Saya" />
-        ) : (
-          <button
-            type="button"
-            onClick={() => setGateOpen('/dashboard/roadmaps')}
-            className={`${expanded ? 'flex h-10 w-full items-center gap-3 rounded-lg px-3' : 'flex h-12 w-12 items-center justify-center rounded-lg'} text-slate-500 hover:bg-slate-100 dark:text-neutral-400 dark:hover:bg-[#0f0f0f]`}
-            title="Roadmap Saya"
-          >
-            <ListChecks className="h-6 w-6" />
-            {expanded && <span className="text-sm font-medium truncate">Roadmap Saya</span>}
-          </button>
-        )}
+        {NAV_ITEMS.filter(i => i.key !== 'profile' && i.key !== 'settings').map(item => {
+          const isActive = item.exact ? pathname === item.href : pathname.startsWith(item.href);
+          const requiresAuth = item.auth === 'required';
+          const showGate = !session && item.href.startsWith('/dashboard') && item.key !== 'home' && item.auth === 'guest-ok';
+          if (showGate) {
+            return (
+              <SidebarLink
+                key={item.key}
+                item={item}
+                expanded={expanded}
+                isActive={isActive}
+                onGate={() => setGateOpen(item.href)}
+              />
+            );
+          }
+          if (requiresAuth && !session) return null;
+          return (
+            <SidebarLink
+              key={item.key}
+              item={item}
+              expanded={expanded}
+              isActive={isActive}
+            />
+          );
+        })}
       </nav>
-  <nav className={`mt-auto flex flex-col ${expanded ? 'items-stretch' : 'items-center'} gap-2 w-full`}>
-        {/* Profile placed above Settings */}
-        {session ? (
-          <SidebarLink expanded={expanded} href="/dashboard/profile" icon={UserIcon} label="Profil" />
-        ) : (
-          <button
-            type="button"
-            onClick={() => setGateOpen('/dashboard/profile')}
-            className={`${expanded ? 'flex h-10 w-full items-center gap-3 rounded-lg px-3' : 'flex h-12 w-12 items-center justify-center rounded-lg'} text-slate-500 hover:bg-slate-100 dark:text-neutral-400 dark:hover:bg-[#0f0f0f]`}
-            title="Profil"
-          >
-            <UserIcon className="h-6 w-6" />
-            {expanded && <span className="text-sm font-medium truncate">Profil</span>}
-          </button>
-        )}
-
-        {/* Settings and Theme toggle */}
-        <div className="hidden lg:block">
-          <SidebarLink expanded={expanded} href="/dashboard/settings" icon={SettingsIcon} label="Settings" />
-          <div className={`${expanded ? 'flex justify-between items-center px-1' : ''}`}>
+      <nav className={`mt-auto flex flex-col ${expanded ? 'items-stretch' : 'items-center'} gap-2 w-full`}>
+        {NAV_ITEMS.filter(i => i.key === 'profile').map(item => {
+          const isActive = item.exact ? pathname === item.href : pathname.startsWith(item.href);
+          const showGate = !session && item.auth === 'guest-ok';
+          if (showGate) {
+            return (
+              <SidebarLink
+                key={item.key}
+                item={item}
+                expanded={expanded}
+                isActive={isActive}
+                onGate={() => setGateOpen(item.href)}
+              />
+            );
+          }
+          return (
+            <SidebarLink key={item.key} item={item} expanded={expanded} isActive={isActive} />
+          );
+        })}
+        <div className="hidden lg:block w-full">
+          {NAV_ITEMS.filter(i => i.key === 'settings').map(item => {
+            const isActive = item.exact ? pathname === item.href : pathname.startsWith(item.href);
+            return (
+              <SidebarLink key={item.key} item={item} expanded={expanded} isActive={isActive} />
+            );
+          })}
+          <div className={`${expanded ? 'flex justify-between items-center px-1 mt-1' : 'mt-1 flex justify-center'} `}>
             <ThemeToggle className={expanded ? '' : ''} expanded={expanded} />
           </div>
         </div>

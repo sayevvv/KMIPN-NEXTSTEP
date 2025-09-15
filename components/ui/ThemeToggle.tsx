@@ -9,62 +9,75 @@ export default function ThemeToggle({ className = "", expanded = false }: { clas
   const [mode, setMode] = useState<ThemeMode>('light');
   const [mounted, setMounted] = useState(false);
 
-  // Initialize from storage or system; then lock to explicit light/dark
+  function apply(next: ThemeMode) {
+    setMode(next);
+    try { localStorage.setItem('theme', next); } catch {}
+    const root = document.documentElement;
+    root.classList.toggle('dark', next === 'dark');
+    root.style.colorScheme = next;
+  }
+
+  const toggle = () => apply(mode === 'dark' ? 'light' : 'dark');
+
   useEffect(() => {
     setMounted(true);
     try {
       const saved = localStorage.getItem('theme') as ThemeMode | null;
-      let initial: ThemeMode | null = saved === 'light' || saved === 'dark' ? saved : null;
+      let initial: ThemeMode | null = (saved === 'light' || saved === 'dark') ? saved : null;
       if (!initial) {
-        const prefersDark = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
         initial = prefersDark ? 'dark' : 'light';
       }
       apply(initial);
     } catch {
       apply('light');
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  function apply(next: ThemeMode) {
-    setMode(next);
-    try { localStorage.setItem('theme', next); } catch {}
-    const root = document.documentElement;
-    root.classList.toggle('dark', next === 'dark');
-    // Ensure native color-scheme switches for form controls, etc.
-    root.style.colorScheme = next;
-  }
-
-  const toggle = () => apply(mode === 'dark' ? 'light' : 'dark');
-
   if (!mounted) {
-    return <button aria-label="Toggle theme" className={`h-9 w-9 rounded-lg ${className}`} />;
+    return <button aria-label="Toggle theme" className={`flex ${expanded ? 'h-10 px-3 w-auto' : 'h-12 w-12'} items-center justify-center rounded-lg ${className}`} />;
   }
 
+  // EXPANDED: segmented control (light/dark) styled like nav buttons
   if (expanded) {
     return (
-      <div className={`inline-flex items-center rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden ${className}`} role="group" aria-label="Theme selector">
+      <div
+        className={`inline-flex h-10 w-full items-stretch rounded-lg border border-slate-200 dark:border-[#1f1f1f] bg-white dark:bg-black overflow-hidden divide-x divide-slate-200 dark:divide-[#1f1f1f] shadow-sm ${className}`}
+        role="group"
+        aria-label="Pilih tema"
+      >
         <button
           type="button"
           onClick={() => apply('light')}
-          className={`flex items-center gap-2 px-3 py-1.5 text-sm ${mode === 'light' ? 'bg-slate-100 dark:bg-[#1a1a1a] text-slate-900 dark:text-white' : 'text-slate-600 dark:text-neutral-300'}`}
-          title="Light"
           aria-pressed={mode === 'light'}
+          className={`flex-1 flex items-center justify-center gap-2 text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-black transition-colors ${mode === 'light'
+            ? 'bg-slate-100 dark:bg-[#0f0f0f] text-slate-900 dark:text-white'
+            : 'text-slate-500 dark:text-neutral-400 hover:bg-slate-100 dark:hover:bg-[#0f0f0f]'}
+        `}
+          title="Mode terang"
         >
-          <Sun className="h-4 w-4" />
+          <Sun className="h-5 w-5" />
+          <span className="hidden xl:inline">Terang</span>
         </button>
         <button
           type="button"
           onClick={() => apply('dark')}
-          className={`flex items-center gap-2 px-3 py-1.5 text-sm ${mode === 'dark' ? 'bg-slate-100 dark:bg-[#1a1a1a] text-slate-900 dark:text-white' : 'text-slate-600 dark:text-neutral-300'}`}
-          title="Dark"
           aria-pressed={mode === 'dark'}
+          className={`flex-1 flex items-center justify-center gap-2 text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-black transition-colors ${mode === 'dark'
+            ? 'bg-slate-100 dark:bg-[#0f0f0f] text-slate-900 dark:text-white'
+            : 'text-slate-500 dark:text-neutral-400 hover:bg-slate-100 dark:hover:bg-[#0f0f0f]'}
+        `}
+          title="Mode gelap"
         >
-          <Moon className="h-4 w-4" />
+          <Moon className="h-5 w-5" />
+          <span className="hidden xl:inline">Gelap</span>
         </button>
       </div>
     );
   }
 
+  // COLLAPSED: single toggle button matching sidebar icon buttons
   const Icon = mode === 'dark' ? Sun : Moon;
   const label = mode === 'dark' ? 'Switch to light' : 'Switch to dark';
   return (
@@ -72,8 +85,9 @@ export default function ThemeToggle({ className = "", expanded = false }: { clas
       type="button"
       onClick={toggle}
       aria-label={label}
-      className={`inline-flex items-center justify-center rounded-lg border light:border-slate-200 px-2.5 py-1.5 light:text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 ${className}`}
       title={label}
+      className={`flex h-12 w-12 items-center justify-center rounded-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-black ${mode === 'dark'
+        ? 'text-slate-300 hover:bg-[#0f0f0f]' : 'text-slate-500 hover:bg-slate-100 dark:text-neutral-400 dark:hover:bg-[#0f0f0f]'} ${className}`}
     >
       <Icon className="h-5 w-5" />
     </button>
