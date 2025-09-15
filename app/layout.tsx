@@ -52,6 +52,21 @@ export default function RootLayout({
   <link rel="dns-prefetch" href="https://picsum.photos" />
   <link rel="preconnect" href="https://images.unsplash.com" crossOrigin="" />
   <link rel="dns-prefetch" href="https://images.unsplash.com" />
+  {/* Preload critical Google Fonts (Space Grotesk & Crimson Pro) */}
+  <link
+    rel="preload"
+    as="font"
+    type="font/woff2"
+    href="https://fonts.gstatic.com/s/spacegrotesk/v15/V8mQoQDjQSkFtoMM3T6r8B0NnA.woff2"
+    crossOrigin="anonymous"
+  />
+  <link
+    rel="preload"
+    as="font"
+    type="font/woff2"
+    href="https://fonts.gstatic.com/s/crimsonpro/v22/q5uHsoqtKftx74K9Q0t2.woff2"
+    crossOrigin="anonymous"
+  />
       </head>
       {/* Terapkan variabel font ke tag body */}
   <body className={`${spaceGrotesk.variable} ${crimsonPro.variable} font-sans antialiased bg-white text-slate-900 dark:bg-black dark:text-neutral-200`}>

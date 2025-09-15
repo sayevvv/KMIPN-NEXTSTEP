@@ -3,9 +3,8 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/auth.config';
 import { prisma } from '@/lib/prisma';
 import Link from 'next/link';
-import RoadmapGridClient from '@/components/RoadmapGridClient';
-import RoadmapCard from '@/components/RoadmapCard';
 import RoadmapSortSelect from '@/components/RoadmapSortSelect';
+import RoadmapsHydrator from '@/components/RoadmapsHydrator';
 
 export default async function RoadmapIndexPage({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
   const session = (await getServerSession(authOptions as any)) as any;
@@ -72,60 +71,21 @@ export default async function RoadmapIndexPage({ searchParams }: { searchParams:
 
   return (
     <div className="h-full overflow-y-auto bg-white dark:bg-black">
-  <header className="p-6 sm:p-8 border-b border-slate-200 dark:border-slate-800 sticky top-0 bg-white/80 dark:bg-black/80 backdrop-blur-sm z-10">
+      <header className="p-6 sm:p-8 border-b border-slate-200 dark:border-slate-800 sticky top-0 bg-white/80 dark:bg-black/80 backdrop-blur-sm z-10">
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
-    <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-slate-900 dark:text-slate-100">Roadmap Saya</h1>
-    <p className="mt-1 text-sm text-slate-600 dark:text-slate-400 truncate hidden sm:block">Kelola roadmap yang kamu buat dan salinan dari publik. Klik kartu untuk membuka, gunakan sortir di kanan.</p>
+            <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-slate-900 dark:text-slate-100">Roadmap Saya</h1>
+            <p className="mt-1 text-sm text-slate-600 dark:text-slate-400 truncate hidden sm:block">Kelola roadmap yang kamu buat dan salinan dari publik. Klik kartu untuk membuka, gunakan sortir di kanan.</p>
           </div>
           <div className="hidden md:block">
             <RoadmapSortSelect current={typeof sp?.sort === 'string' ? (sp?.sort as string) : 'updated_desc'} />
           </div>
         </div>
       </header>
-      {/* Mobile: sort selector below the header */}
       <div className="px-6 pt-3 md:hidden">
         <RoadmapSortSelect current={typeof sp?.sort === 'string' ? (sp?.sort as string) : 'updated_desc'} />
       </div>
-  <div className="p-8">
-        {own.length + savedItems.length === 0 ? (
-          <div className="flex flex-col items-center justify-center text-center p-12 border-2 border-dashed border-slate-200 rounded-xl dark:border-slate-800">
-            <h2 className="text-xl font-semibold text-slate-700 dark:text-slate-200">Belum Ada Roadmap</h2>
-            <p className="mt-2 text-slate-500 dark:text-slate-400">Mulai dengan membuat atau mencari roadmap publik.</p>
-            <div className="mt-6 flex flex-col sm:flex-row items-center gap-3">
-              <Link href="/dashboard/new" className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-slate-800 dark:bg-white dark:text-black dark:hover:bg-slate-200">Buat Rencana Baru</Link>
-              <Link href="/dashboard/browse" className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-[#151515]">Cari Roadmap</Link>
-            </div>
-          </div>
-        ) : (
-          <div className="space-y-10">
-            {own.length > 0 && (
-              <section>
-                <div className="mb-4 flex items-center justify-between">
-                  <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Dibuat oleh Saya</h2>
-                  <div className="text-sm text-slate-500">{own.length} item</div>
-                </div>
-                <RoadmapGridClient items={ownWithTopics as any} />
-              </section>
-            )}
-            {savedItems.length > 0 && (
-              <section>
-                <div className="mb-4 flex items-center justify-between">
-                  <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Disimpan dari Luar</h2>
-                  <div className="text-sm text-slate-500">{savedItems.length} item</div>
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {savedItems.map((i: any) => {
-                    // Always go through the open/[id] helper to normalize to private view
-                    const hrefOverride = i._cloneId ? `/dashboard/roadmaps/${i._cloneId}` : `/dashboard/roadmaps/open/${i.id}`;
-                    return <RoadmapCard key={i.id} item={i} hideInlineTopics hrefOverride={hrefOverride} />;
-                  })}
-                </div>
-              </section>
-            )}
-          </div>
-        )}
-      </div>
+      <RoadmapsHydrator own={ownWithTopics as any} saved={savedItems as any} />
     </div>
   );
 }
