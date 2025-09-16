@@ -13,9 +13,6 @@ import {
   ArrowLeft,
   Globe,
   XCircle,
-  Sparkles,
-  RefreshCcw,
-  PlayCircle,
   Upload,
   EyeOff,
   Trash2,
@@ -149,14 +146,14 @@ export default function RoadmapTracker({ roadmapId }: { roadmapId: string }) {
       const content: any = (roadmap as any)?.content || {};
       if (content?._generation?.inProgress) return false;
       const mats: any[][] = Array.isArray(content?.materialsByMilestone) ? content.materialsByMilestone : [];
-      const ms = Array.isArray((roadmap as any)?.content?.milestones) ? (roadmap as any).content.milestones : [];
+      const ms = Array.isArray(content?.milestones) ? content.milestones : [];
       if (!ms.length) return false;
       for (let i = 0; i < ms.length; i++) {
         const m: any = ms[i] || {};
         const expected = Array.isArray(m.subbab) ? m.subbab.length : (Array.isArray(m.sub_tasks) ? m.sub_tasks.length : 0);
         if (expected > 0) {
           const got = Array.isArray(mats[i]) ? mats[i].length : 0;
-          if (got < expected) return false;
+          if (got < 1) return false; // relaxed: only need 1 material
         }
       }
       return true;

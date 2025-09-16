@@ -9,6 +9,8 @@ import { isSameOrigin, rateLimit, getClientIp } from '@/lib/security';
 // In production, prefer direct upload to object storage (S3/GCS) with signed URLs.
 
 const MAX_BASE64_SIZE = 1024 * 1024 * 2; // 2MB approx
+const MAX_WIDTH = 256;
+const MAX_HEIGHT = 256;
 
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions);
@@ -44,8 +46,46 @@ export async function POST(req: NextRequest) {
       if (dataUrl.length > MAX_BASE64_SIZE * 1.35) {
         return NextResponse.json({ error: 'Gambar terlalu besar' }, { status: 413 });
       }
-      // For demo we store data URL directly (not ideal). In prod, upload to storage and save https URL.
-      url = dataUrl;
+      // Attempt optimize using sharp if available
+      try {
+        const commaIdx = dataUrl.indexOf(',');
+  // meta header substring unused
+        const base64 = dataUrl.substring(commaIdx + 1);
+        const buff = Buffer.from(base64, 'base64');
+        let optimized: Buffer | null = null;
+        // Optional image optimization: if the 'sharp' package is NOT installed (e.g. smaller
+        // deployment or edge build), we silently skip optimization and keep original dataUrl.
+        // To enable: `npm i sharp` (node runtime only; not supported on edge runtimes).
+        if (process.env.AVATAR_TRANSFORM !== 'disabled') {
+          try {
+            // Dynamic import kept inside block so build doesn't hard-require 'sharp'.
+            // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+            // @ts-ignore - type only present when sharp is installed
+            const sharpMod = await import('sharp').catch(() => null);
+            const sharp = (sharpMod && 'default' in sharpMod ? sharpMod.default : sharpMod) as any;
+            if (sharp) {
+              let img = sharp(buff).rotate();
+              const metaInfo = await img.metadata();
+              const width = metaInfo.width || MAX_WIDTH;
+              const height = metaInfo.height || MAX_HEIGHT;
+              if (width > MAX_WIDTH || height > MAX_HEIGHT) {
+                img = img.resize({ width: Math.min(width, MAX_WIDTH), height: Math.min(height, MAX_HEIGHT), fit: 'inside' });
+              }
+              optimized = await img.webp({ quality: 80 }).toBuffer();
+            }
+          } catch {
+            optimized = null; // swallow optimization errors
+          }
+        }
+        if (optimized) {
+          url = `data:image/webp;base64,${optimized.toString('base64')}`;
+        } else {
+          // fallback: store original dataUrl (still small enough due to size check)
+          url = dataUrl;
+        }
+      } catch {
+        return NextResponse.json({ error: 'Gagal memproses gambar' }, { status: 400 });
+      }
     } else {
       return NextResponse.json({ error: 'Masukkan url https atau dataUrl' }, { status: 400 });
     }

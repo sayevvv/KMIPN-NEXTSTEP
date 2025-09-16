@@ -1,6 +1,5 @@
 "use client";
 import { useEffect, useRef, useState } from 'react';
-import dynamic from 'next/dynamic';
 import DashboardTabs from './DashboardTabs';
 import InProgressScroller from './InProgressScroller';
 import { InProgressSkeleton, TabsGridSkeleton } from './skeletons/DashboardSkeleton';
@@ -12,7 +11,7 @@ export default function DashboardHydrator({ initialPopular = [], initialTopics =
   const [popular, setPopular] = useState<Item[]>(initialPopular);
   const [forYou, setForYou] = useState<Item[]>([]);
   const [inProgress, setInProgress] = useState<Item[]>([]);
-  const [topics, setTopics] = useState<Item[]>(initialTopics);
+  // topics removed (unused)
   const rootRef = useRef<HTMLDivElement | null>(null);
   const startedRef = useRef(false);
 
@@ -32,7 +31,6 @@ export default function DashboardHydrator({ initialPopular = [], initialTopics =
           const json = await res.json();
           if (abort) return;
           setPopular(json.popular || []);
-          setTopics(json.topics || []);
           setInProgress(json.inProgress || []);
           setForYou(json.forYou || []);
         } finally {

@@ -13,6 +13,7 @@ function isMaterialsComplete(content: any): { ready: boolean; reason?: string } 
     const mats: any[][] = Array.isArray(content?.materialsByMilestone) ? content.materialsByMilestone : [];
     // If there are no milestones, consider not ready to avoid empty publishes
     if (!milestones.length) return { ready: false, reason: 'Roadmap belum memiliki milestone.' };
+    // Relaxed policy: only require at least 1 generated material per milestone that has any expected tasks.
     for (let i = 0; i < milestones.length; i++) {
       const m: any = milestones[i] || {};
       const expected = Array.isArray(m.subbab)
@@ -20,7 +21,9 @@ function isMaterialsComplete(content: any): { ready: boolean; reason?: string } 
         : (Array.isArray(m.sub_tasks) ? m.sub_tasks.length : 0);
       if (expected > 0) {
         const mi = Array.isArray(mats[i]) ? mats[i] : [];
-        if (mi.length < expected) return { ready: false, reason: 'Materi belajar belum lengkap. Silakan generate materi dahulu.' };
+        if (mi.length < 1) {
+          return { ready: false, reason: 'Minimal 1 materi per milestone harus dibuat sebelum publikasi.' };
+        }
       }
     }
     if (content?._generation?.inProgress) return { ready: false, reason: 'Proses generate materi masih berjalan. Tunggu hingga selesai.' };

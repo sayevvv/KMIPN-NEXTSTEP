@@ -1,11 +1,11 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/auth.config';
 import { loadInProgress, loadForYou, loadPopular, loadRecommendedTopics } from '@/lib/dashboardData';
 
 export const revalidate = 30; // short cache for popular & topics
 
-export async function GET(req: NextRequest) {
+export async function GET() {
   const session = await getServerSession(authOptions as any);
   const userId = (session as any)?.user?.id;
 

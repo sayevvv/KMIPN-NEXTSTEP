@@ -7,7 +7,7 @@ import MobileBackBar from '@/components/MobileBackBar';
 import VerifyRoadmapButton from '@/components/VerifyRoadmapButton';
 import RatingSummary from '@/components/RatingSummary';
 import TopicChips from '@/components/TopicChips';
-import { Suspense } from 'react';
+// Removed unused Suspense import
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/auth.config';
 import { prisma } from '@/lib/prisma';

@@ -46,6 +46,11 @@ export default function NewRoadmapMobilePage() {
   const [modelModalOpen, setModelModalOpen] = useState(false);
 
   const [isLoading, setIsLoading] = useState(false);
+  const [analysisPending, setAnalysisPending] = useState(false);
+  const [analysisResult, setAnalysisResult] = useState<null | { status: 'valid' | 'invalid'; reason: string; suggestion: string; cleaned_topic?: string }>(null);
+  const [inputInvalid, setInputInvalid] = useState(false);
+  const [analysisFromCache, setAnalysisFromCache] = useState(false);
+  const primaryInputRef = useRef<HTMLTextAreaElement | HTMLInputElement | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [roadmapData, setRoadmapData] = useState<RoadmapData | null>(null);
   const [activePromptMode, setActivePromptMode] = useState<"simple" | "advanced">("simple");
@@ -122,9 +127,11 @@ export default function NewRoadmapMobilePage() {
   // Submit
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    setError(null);
-    setRoadmapData(null);
-    setIsLoading(true);
+  setError(null);
+  setRoadmapData(null);
+  setAnalysisResult(null);
+  setInputInvalid(false);
+  setIsLoading(true);
 
     const topicToSend = (promptMode === "simple" ? simpleDetails : topic).trim();
     const details = (promptMode === "advanced")
@@ -154,14 +161,48 @@ export default function NewRoadmapMobilePage() {
     }
 
     try {
+      // Analysis step with cache
+      setAnalysisPending(true);
+      const cacheTTL = 5 * 60 * 1000; // 5 menit
+      const rawForHash = JSON.stringify({ topicToSend, promptMode, details, userLevel, finalGoal });
+      let hash = 0;
+      for (let i = 0; i < rawForHash.length; i++) { hash = ((hash << 5) - hash) + rawForHash.charCodeAt(i); hash |= 0; }
+      const cacheKey = `analysis:roadmap:${(session as any)?.user?.id || 'anon'}:${hash}`;
+      let aj: any = null;
+      try {
+        const cached = typeof window !== 'undefined' ? localStorage.getItem(cacheKey) : null;
+        if (cached) {
+          const parsed = JSON.parse(cached);
+          if (parsed && parsed.at && (Date.now() - parsed.at < cacheTTL)) {
+            aj = parsed.data; setAnalysisFromCache(true);
+          } else {
+            try { localStorage.removeItem(cacheKey); } catch {}
+          }
+        }
+      } catch {}
+      if (!aj) {
+        const analysisRes = await fetch('/api/roadmaps/analyze-input', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ rawInput: topicToSend, mode: promptMode, details, level: userLevel, goal: finalGoal })
+        });
+        if (analysisRes.ok) { try { aj = await analysisRes.json(); } catch {} }
+        setAnalysisFromCache(false);
+      }
+      setAnalysisPending(false);
+      if (!aj || !aj.status) { aj = { status: 'invalid', reason: 'Analisis gagal.', suggestion: 'Perjelas topik atau tambahkan detail tujuan.' }; }
+      setAnalysisResult(aj);
+      try { localStorage.setItem(cacheKey, JSON.stringify({ at: Date.now(), data: aj })); } catch {}
+      if (aj.status === 'invalid') { setInputInvalid(true); return; }
+      const effectiveTopic = aj.cleaned_topic && typeof aj.cleaned_topic === 'string' && aj.cleaned_topic.trim() ? aj.cleaned_topic.trim() : topicToSend;
       const endpoint = useAltModel ? '/api/generate-roadmap-gh' : '/api/generate-roadmap';
-      const response = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ topic: topicToSend, details, promptMode }), });
+      const response = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ topic: effectiveTopic, details, promptMode }), });
       if (!response.ok) throw new Error(`Server error: ${response.statusText}`);
       const data = await response.json();
       const parsedData = roadmapSchema.safeParse(data);
       if (parsedData.success) {
         setRoadmapData(parsedData.data);
-        setActiveTopic(topicToSend);
+        setActiveTopic(effectiveTopic);
         setActivePromptMode(promptMode);
         try {
           const titleRes = await fetch('/api/generate-title', {
@@ -258,13 +299,13 @@ export default function NewRoadmapMobilePage() {
         {promptMode === 'simple' ? (
           <div className="mt-4">
             <label htmlFor="prompt" className="block text-sm font-medium text-slate-700 mb-1.5">Apa yang ingin kamu pelajari?</label>
-            <textarea id="prompt" value={simpleDetails} onChange={(e)=>setSimpleDetails(e.target.value)} required placeholder="Contoh: Belajar Next.js dari nol untuk bikin portfolio. Waktu luang 1-2 jam per hari." className="w-full h-28 px-3 py-2 transition-colors border rounded-lg shadow-sm border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+            <textarea ref={el => { if (promptMode === 'simple') primaryInputRef.current = el; }} id="prompt" value={simpleDetails} onChange={(e)=>setSimpleDetails(e.target.value)} required placeholder="Contoh: Belajar Next.js dari nol untuk bikin portfolio. Waktu luang 1-2 jam per hari." className={`w-full h-28 px-3 py-2 transition-colors border rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${inputInvalid ? 'border-red-400 shadow-[0_0_0_1px_rgba(248,113,113,0.4)]' : 'border-slate-300'}`} />
           </div>
         ) : (
           <div className="space-y-4 mt-4">
             <div>
               <label htmlFor="topic" className="block text-sm font-medium text-slate-700 mb-1.5">Topik Utama</label>
-              <input id="topic" type="text" value={topic} onChange={(e)=>setTopic(e.target.value)} placeholder="Contoh: Belajar Next.js dari Dasar" className="w-full px-3 py-2 transition-colors border rounded-lg shadow-sm border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" required />
+              <input ref={el => { if (promptMode === 'advanced') primaryInputRef.current = el; }} id="topic" type="text" value={topic} onChange={(e)=>setTopic(e.target.value)} placeholder="Contoh: Belajar Next.js dari Dasar" className={`w-full px-3 py-2 transition-colors border rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${inputInvalid ? 'border-red-400 shadow-[0_0_0_1px_rgba(248,113,113,0.4)]' : 'border-slate-300'}`} required />
             </div>
             <div>
               <label htmlFor="userLevel" className="block text-sm font-medium text-slate-700 mb-1.5">Level Pengguna</label>
@@ -334,8 +375,8 @@ export default function NewRoadmapMobilePage() {
         </div>
         {/* Submit button in normal flow (not floating) */}
         <div className="mt-5">
-          <button type="submit" disabled={isLoading} className="w-full px-4 py-3 font-semibold text-white transition-colors bg-blue-600 rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-60">
-            {isLoading ? 'Menganalisis…' : 'Buat Roadmap'}
+          <button type="submit" disabled={isLoading || analysisPending} className="w-full px-4 py-3 font-semibold text-white transition-colors bg-blue-600 rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-60">
+            {analysisPending ? 'Menganalisis…' : isLoading ? 'Membuat…' : 'Buat Roadmap'}
           </button>
         </div>
   {/* Spacer to keep submit visible above bottom navbar on mobile */}
@@ -415,17 +456,131 @@ export default function NewRoadmapMobilePage() {
               </div>
               {/* Scrollable content area */}
               <div className="flex-1 min-h-0 flex justify-center px-4 overflow-y-auto" style={{ paddingBottom: 'calc(120px + env(safe-area-inset-bottom))' }}>
-                <div className="w-full max-w-md">
+                <div className="w-full max-w-md space-y-8">
                   {FormPanel}
+                  {analysisResult && analysisResult.status === 'invalid' && !isLoading && !analysisPending && (
+                    <div className="relative">
+                      <div className="w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-[#0f0f0f]/70 backdrop-blur-md shadow-md px-5 py-6">
+                        <div className="flex items-start gap-4">
+                          <div className="relative shrink-0">
+                            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center">
+                              <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>
+                            </div>
+                            {analysisFromCache && (
+                              <span className="absolute -bottom-1 -right-1 rounded-full bg-slate-900 text-[9px] text-white px-1.5 py-0.5 font-medium tracking-wide">C</span>
+                            )}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap mb-1">
+                              <h2 className="text-sm font-semibold text-red-600 dark:text-red-400">Input Perlu Diperbaiki</h2>
+                              <span className="inline-flex items-center rounded-full bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300 px-2 py-0.5 text-[10px] font-medium">Tidak Valid</span>
+                            </div>
+                            <p className="text-sm text-slate-600 dark:text-neutral-300 leading-relaxed">{analysisResult.reason}</p>
+                            <div className="mt-3 text-xs rounded-md border border-amber-200 dark:border-amber-900/30 bg-amber-50/70 dark:bg-amber-950/10 p-3 text-amber-800 dark:text-amber-200">
+                              <span className="font-medium">Saran:</span> {analysisResult.suggestion}
+                            </div>
+                            <div className="mt-5">
+                              <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-neutral-400 mb-2">Contoh Prompt Yang Baik</div>
+                              <ul className="space-y-2">
+                                {[
+                                  'Belajar gitar fingerstyle dasar selama 2 bulan sampai bisa main 3 lagu.',
+                                  'Roadmap menulis kreatif fiksi pendek untuk pemula hingga publish pertama.',
+                                  'Dasar akuntansi untuk UMKM agar bisa buat laporan keuangan sederhana.',
+                                  'Persiapan ujian statistik dasar dalam 6 minggu dengan fokus konsep inti.',
+                                  'Latihan public speaking untuk presentasi bisnis tingkat pemula ke menengah.'
+                                ].map((sug) => (
+                                  <li key={sug} className="group">
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        try {
+                                          if (primaryInputRef.current) {
+                                            (primaryInputRef.current as HTMLTextAreaElement).value = sug;
+                                            primaryInputRef.current.dispatchEvent(new Event('input', { bubbles: true }));
+                                            primaryInputRef.current.focus();
+                                          }
+                                          navigator.clipboard?.writeText(sug).catch(()=>{});
+                                        } catch {}
+                                        setInputInvalid(false);
+                                        setAnalysisResult(null);
+                                      }}
+                                      className="w-full text-left text-[13px] leading-relaxed rounded-md border border-slate-200 dark:border-slate-800 bg-white/60 dark:bg-[#121212]/60 hover:bg-slate-50 dark:hover:bg-[#181818] px-3 py-2 pr-9 relative focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                    >
+                                      <span className="block text-slate-700 dark:text-neutral-300">{sug}</span>
+                                      <span className="absolute top-1.5 right-2 inline-flex items-center gap-1 text-[10px] text-slate-400 group-hover:text-slate-600 dark:group-hover:text-neutral-200">
+                                        <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="8" y="8" width="12" height="12" rx="2" ry="2"/><path d="M4 16V6a2 2 0 0 1 2-2h10"/></svg>
+                                        Salin
+                                      </span>
+                                    </button>
+                                  </li>
+                                ))}
+                              </ul>
+                              <div className="mt-4 flex items-center justify-between">
+                                <button
+                                  type="button"
+                                  onClick={() => { try { primaryInputRef.current?.focus(); } catch {}; }}
+                                  className="text-[11px] font-medium text-blue-600 hover:underline"
+                                >
+                                  Edit Manual
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => { setInputInvalid(false); handleSubmit({ preventDefault: () => {} } as any); }}
+                                  className="text-[11px] font-medium text-slate-500 hover:text-slate-700 dark:text-neutral-400 dark:hover:text-neutral-200"
+                                >
+                                  Analisis Lagi
+                                </button>
+                              </div>
+                            </div>
+                            <p className="mt-4 text-[10px] uppercase tracking-wide text-slate-400 dark:text-neutral-500">Pilih contoh atau perbaiki deskripsi lalu analisa ulang.</p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
               {/* Submit button lives inside the form; no floating button or footer selector */}
               {/* Full-screen shimmering placeholder during generation */}
-              {isLoading && (
-                <div className="fixed inset-0 z-30 bg-white dark:bg-black">
-                  <div className="h-full max-w-lg mx-auto flex items-center justify-center p-6">
-                    <RoadmapPlaceholder isLoading={true} />
-                  </div>
+              {(isLoading || analysisPending) && (
+                <div className="fixed inset-0 z-30 bg-white/85 dark:bg-black/85 backdrop-blur-sm flex items-center justify-center p-6">
+                  {analysisResult && analysisResult.status === 'invalid' && !roadmapData ? (
+                    <div role="dialog" aria-labelledby="mobile-analysis-title" className="w-full max-w-md">
+                      <div className="flex items-start gap-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0f0f0f] shadow-sm p-5">
+                        <div className="shrink-0 relative">
+                          <div className="h-11 w-11 rounded-lg bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center">
+                            <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>
+                          </div>
+                          {analysisFromCache && (
+                            <span className="absolute -bottom-1 -right-1 rounded-full bg-slate-900 text-[9px] text-white px-1.5 py-0.5 font-medium tracking-wide">C</span>
+                          )}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <h2 id="mobile-analysis-title" className="text-base font-semibold text-red-600 dark:text-red-400">Input Tidak Valid</h2>
+                            <span className="inline-flex items-center rounded-full bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300 px-2 py-0.5 text-[11px] font-medium">Status: Tidak Valid</span>
+                          </div>
+                          <p className="mt-2 text-sm text-slate-600 dark:text-neutral-300 leading-relaxed">{analysisResult.reason}</p>
+                          <div className="mt-3 text-sm rounded-md bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/30 p-3 text-amber-800 dark:text-amber-200">
+                            <span className="font-medium">Saran:</span> {analysisResult.suggestion}
+                          </div>
+                          <div className="mt-4 grid gap-2 sm:flex sm:items-center">
+                            <button type="button" onClick={() => { setIsLoading(false); setAnalysisPending(false); try { primaryInputRef.current?.focus(); } catch {}; }} className="inline-flex flex-1 items-center justify-center gap-2 rounded-md bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">Perbaiki Input</button>
+                            <button type="button" onClick={() => { setIsLoading(false); setAnalysisPending(false); setInputInvalid(false); handleSubmit({ preventDefault: () => {} } as any); }} className="inline-flex items-center justify-center gap-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 text-sm font-medium px-4 py-2 hover:bg-slate-50 dark:hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-300">Analisis Ulang</button>
+                          </div>
+                          <p className="mt-3 text-[11px] uppercase tracking-wide text-slate-400 dark:text-neutral-500">Edit lalu kirim ulang.</p>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex flex-col items-center gap-4 text-sm text-slate-600 dark:text-neutral-300" role="status" aria-live="polite">
+                      <span className="inline-flex items-center gap-2 rounded-full bg-slate-100 dark:bg-[#1a1a1a] px-4 py-2 text-slate-700 dark:text-neutral-200">
+                        <span className="h-4 w-4 rounded-full border-2 border-blue-600/30 border-t-blue-600 animate-spin" />
+                        {analysisPending ? 'Menganalisis input…' : 'Menghasilkan roadmap…'}
+                      </span>
+                      <span className="text-xs text-slate-400 dark:text-neutral-500">AI sedang menyusun struktur belajar yang optimal</span>
+                    </div>
+                  )}
                 </div>
               )}
             </div>

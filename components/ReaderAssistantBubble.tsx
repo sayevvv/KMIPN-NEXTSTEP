@@ -84,7 +84,7 @@ export default function ReaderAssistantBubble() {
           textareaRef.current.focus();
         }
       });
-    } catch (e) {
+  } catch {
       setA('Terjadi kesalahan. Coba lagi nanti.');
     } finally {
       setLoading(false);

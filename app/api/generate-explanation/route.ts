@@ -3,14 +3,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { ChatGoogleGenerativeAI } from "@langchain/google-genai";
-import { StructuredOutputParser } from "langchain/output_parsers";
-import { PromptTemplate } from "@langchain/core/prompts";
+import { explanationParser, archetypePrompts, resolveArchetype } from "@/lib/prompts";
+import { search } from "@/lib/search";
 
-// Skema output sederhana
-const explanationSchema = z.object({
-  explanation: z.string().describe("Penjelasan materi yang bersih (tanpa heading 'Body :' atau artefak), rapi, detail, dan mudah dipahami pemula."),
-});
+// Removed unused explanationSchema (parser enforces structure)
 
+// Light text normalization post-generation
 function cleanText(raw: string): string {
   let txt = raw
     // Hilangkan label umum yang sering bocor
@@ -40,30 +38,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Topic and details are required" }, { status: 400 });
     }
 
-    const parser = StructuredOutputParser.fromZodSchema(explanationSchema);
-
-    // Prompt diperketat untuk menghindari kebocoran format & enforce Bahasa Indonesia
-    const promptTemplate = new PromptTemplate({
-      template: `Anda adalah mentor ahli yang menjelaskan konsep teknis kepada pemula dalam Bahasa Indonesia yang jelas, natural, dan runtut.
-
-ATURAN:
-1. Gunakan Bahasa Indonesia. Jangan gunakan bahasa Inggris kecuali istilah teknis yang tidak wajar diterjemahkan.
-2. Jangan tampilkan heading seperti "Body:", "Penjelasan:", atau label lain—langsung mulai dengan isi.
-3. Jangan gunakan daftar bullet kecuali benar-benar perlu. Jika konsep enumerasi penting, gunakan kalimat transisi atau bullet konsisten dengan dash (-) bukan asterisk ganda.
-4. Jangan menghasilkan markdown dekoratif yang tidak diperlukan (hindari ** tebal ** kecuali menyorot istilah penting). Jangan ada blok kode kecuali diminta (tidak diminta di sini).
-5. Struktur ideal: (a) Konteks & definisi inti (b) Mengapa penting (c) Cara kerja / inti konsep (d) Contoh sederhana (e) Kesalahan umum / tips praktis (f) Ringkas ulang inti.
-6. Panjang: komprehensif namun fokus. Hindari pengulangan tidak perlu.
-7. Hindari filler seperti "Dalam konteks ini" berulang.
-8. Output HARUS sesuai skema JSON (field explanation), tanpa menambahkan field lain.
-
-TOPIK: {topic}
-RINGKASAN AWAL: {details}
-
-Tulis penjelasan sesuai aturan.
-{format_instructions}`,
-      inputVariables: ["topic", "details"],
-      partialVariables: { format_instructions: parser.getFormatInstructions() },
-    });
+    // Archetype classification
+    const archetype = classifyTopic(topic, details);
+    const promptTemplate = archetypePrompts[archetype];
     
     const model = new ChatGoogleGenerativeAI({
       model: "gemini-1.5-flash-latest",
@@ -71,14 +48,56 @@ Tulis penjelasan sesuai aturan.
       temperature: 0.7, // Beri sedikit lebih banyak kreativitas untuk penjelasan
     });
     
-    const chain = promptTemplate.pipe(model).pipe(parser);
+    const chain = promptTemplate.pipe(model).pipe(explanationParser);
+    const result = await chain.invoke({ topic, details });
+    const explanation = cleanText(result.explanation || '');
 
-  const result = await chain.invoke({ topic, details });
-  const cleaned = { explanation: cleanText(result.explanation || '') };
-  return NextResponse.json(cleaned, { status: 200 });
+    // Refined search query
+    const refinedQuery = buildSearchQuery(topic);
+    let sources: { title: string; url: string }[] = [];
+    try {
+      const rawResults = await search(refinedQuery, { limit: 6 });
+      const authorityHosts = ['wikipedia.org','developer.mozilla.org','khanacademy.org','coursera.org','edx.org','harvard.edu','stanford.edu','mit.edu'];
+      const ranked = rawResults.map(r => {
+        const url = r.link || '';
+        const authorityScore = authorityHosts.some(h => url.includes(h)) ? 3 : /\b(blog|medium|dev.to)\b/i.test(url) ? 1 : 0;
+        const brevityBonus = url.length < 90 ? 0.5 : 0;
+        return { ...r, _score: authorityScore + brevityBonus };
+      }).sort((a,b) => b._score - a._score);
+      sources = ranked.filter(r => !!r.link).slice(0,3).map(r => ({ title: (r.title || 'Sumber').trim(), url: r.link }));
+    } catch (e) {
+      console.warn('Search enrichment failed', e);
+    }
+
+    return NextResponse.json({ explanation, sources }, { status: 200 });
 
   } catch (error) {
     console.error("Error generating explanation:", error);
     return NextResponse.json({ error: "Failed to generate explanation." }, { status: 500 });
   }
+}
+
+// Simple heuristic topic classifier -> archetype key
+function classifyTopic(topic: string, details: string): ReturnType<typeof resolveArchetype> {
+  try {
+    const text = `${topic} ${details}`.toLowerCase();
+    const has = (arr: string[]) => arr.some(k => text.includes(k));
+
+    if (has(['analisis','analysis','studi kasus','study case','evaluasi','kajian','interpretasi','swot','porters','pestel','pestle'])) return 'analytical';
+    if (has(['daftar','list','garis waktu','timeline','tabel','table','urutan','chronology','kronologi','rangking','ranking'])) return 'factual_list';
+    if (has(['cara','tutorial','langkah','step','panduan','how to','praktik','praktek','latihan','membuat','membangun','implementasi','kode','coding','program','script','install','konfigurasi','setup','gitar','piano','menulis','public speaking','fingerstyle'])) return 'practical_skill';
+    // default fallback
+    return 'conceptual';
+  } catch {
+    return 'conceptual';
+  }
+}
+
+function buildSearchQuery(topic: string): string {
+  const base = topic.trim();
+  const lower = base.toLowerCase();
+  if (/cara|tutorial|langkah|step|how to|panduan/.test(lower)) return `${base} panduan pemula`;
+  if (/analisis|analysis|studi kasus|swot|pestel|pestle|porters/.test(lower)) return `${base} analisis mendalam`; 
+  if (/daftar|list|garis waktu|timeline|tabel|table/.test(lower)) return `${base} referensi ringkas`; 
+  return `${base} penjelasan dasar`;
 }

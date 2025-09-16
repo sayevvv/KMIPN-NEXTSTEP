@@ -21,7 +21,7 @@ import ReactFlow, {
   OnEdgesChange,
 } from 'reactflow';
 import 'reactflow/dist/style.css';
-import { CheckCircle, Calendar, Clock, BookOpen, Hammer, Dumbbell } from 'lucide-react';
+import { Calendar, Clock } from 'lucide-react';
 
 // Interface diperbarui untuk data advanced
 interface SubTask {

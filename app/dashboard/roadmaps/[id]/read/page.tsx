@@ -8,12 +8,9 @@ import { notFound, redirect } from 'next/navigation';
 import ReaderProgressClient from '@/components/ReaderProgressClient';
 import ReaderAssistantBubble from '@/components/ReaderAssistantBubble';
 import ReaderScrollReset from '@/components/ReaderScrollReset';
-import NextMaterialLink from '@/components/NextMaterialLink';
-import ReaderHeroImageServer from '@/components/ReaderHeroImageServer';
 import ThirdPartyNoiseGuard from '@/components/ThirdPartyNoiseGuard';
-import PrefetchImage from '@/components/PrefetchImage';
 import ReaderRightTOC from '@/components/ReaderRightTOC';
-import FlashcardsInline from '@/components/FlashcardsInline';
+// Removed direct FlashcardsInline usage; handled inside IncrementalMaterial.
 // Direct import of client component; dynamic with ssr:false is disallowed in Server Components.
 import IncrementalMaterial from '@/components/IncrementalMaterial';
 import PostStudyRatePrompt from '@/components/PostStudyRatePrompt';
@@ -42,38 +39,13 @@ export default async function ReadMaterialPage(props: any) {
   );
   const current = byMilestone?.[m]?.[s];
 
-  const next = (() => {
-    if (!byMilestone?.length) return null;
-    let nm = m, ns = s + 1;
-    if (!byMilestone[nm] || !byMilestone[nm][ns]) {
-      nm = m + 1; ns = 0;
-      if (!byMilestone[nm] || !byMilestone[nm][ns]) return null;
-    }
-    return { m: nm, s: ns };
-  })();
-  const prev = (() => {
-    if (!byMilestone?.length) return null;
-    let pm = m, ps = s - 1;
-    if (!byMilestone[pm] || !byMilestone[pm][ps]) {
-      pm = m - 1;
-      if (pm < 0 || !byMilestone[pm] || byMilestone[pm].length === 0) return null;
-      ps = byMilestone[pm].length - 1;
-    }
-    return { m: pm, s: ps };
-  })();
+  // Removed next/prev calculation (navigation simplified within material component flow).
 
   const thisMilestone: any[] = Array.isArray(byMilestone?.[m]) ? byMilestone[m] : [];
   const totalCurrentMilestone = thisMilestone.length;
   const indicator = totalCurrentMilestone > 0 ? `Subbab ${s + 1} dari ${totalCurrentMilestone}` : '';
-  const hasNextInSameMilestone = !!thisMilestone?.[s + 1];
-  const isLastInMilestone = totalCurrentMilestone > 0 && !hasNextInSameMilestone;
-  const quizKey = `quiz-m-${m}`;
-  const quizPassed = !!(roadmap as any).progress?.completedTasks?.[quizKey]?.passed;
-  // Prepare next image prefetch (based on existing milestone vars)
-  const nextSeed = hasNextInSameMilestone
-    ? `${roadmap.id}-${m}-${s + 1}`
-    : (Array.isArray(byMilestone?.[m + 1]) && byMilestone[m + 1].length > 0 ? `${roadmap.id}-${m + 1}-0` : undefined);
-  const prefetchNext = nextSeed ? `https://picsum.photos/seed/${encodeURIComponent(nextSeed)}/1200/480` : undefined;
+  // Removed hasNextInSameMilestone (unused)
+  // Removed quizPassed and prefetch image logic (not used downstream after simplification).
 
   // Milestone-access gating: to open milestone m (>0), ensure previous milestone (m-1)
   // has all nodes completed AND the quiz recorded (no minimum score required).
@@ -143,11 +115,6 @@ export default async function ReadMaterialPage(props: any) {
             m={m}
             s={s}
             initialMaterial={current || null}
-            expectedSubs={Array.isArray(content?.milestones) && content.milestones[m]?.subbab ? content.milestones[m].subbab.length : (Array.isArray(content?.milestones) && content.milestones[m]?.sub_tasks ? content.milestones[m].sub_tasks.length : 0)}
-            byMilestone={byMilestone}
-            quizPassed={quizPassed}
-            hasNextMilestone={Array.isArray(byMilestone?.[m + 1]) && byMilestone[m + 1].length > 0}
-            milestoneTopic={Array.isArray(content?.milestones) && content.milestones[m]?.topic ? content.milestones[m].topic : ''}
           />
         )}
         </main>
