@@ -23,10 +23,10 @@ export const metadata: Metadata = {
   title: "LearnUp - Rencana Belajar Personal",
   description: "Buat jalur belajar terstruktur dengan AI",
   icons: {
-  // Add version query to bust caches across deploys
-  icon: { url: "/assets/mascot.png?v=2", type: "image/png" },
-  shortcut: { url: "/assets/mascot.png?v=2", type: "image/png" },
-  apple: { url: "/assets/mascot.png?v=2", type: "image/png" },
+  // Favicon / app icons (webp) - add version query to bust caches across deploys
+  icon: { url: "/logo/logolearnup.webp?v=1", type: "image/webp" },
+  shortcut: { url: "/logo/logolearnup.webp?v=1", type: "image/webp" },
+  apple: { url: "/logo/logolearnup.webp?v=1", type: "image/webp" },
   },
 };
 
@@ -46,8 +46,9 @@ export default function RootLayout({
           }}
         />
   {/* Cache-bust the favicon links as well */}
-  <link rel="icon" href="/assets/mascot.png?v=2" type="image/png" />
-  <link rel="apple-touch-icon" href="/assets/mascot.png?v=2" />
+  <link rel="icon" href="/logo/logolearnup.webp?v=1" type="image/webp" />
+  {/* Note: If older Apple devices need PNG, add a PNG fallback. Currently only webp provided. */}
+  <link rel="apple-touch-icon" href="/logo/logolearnup.webp?v=1" />
   <link rel="preconnect" href="https://picsum.photos" crossOrigin="" />
   <link rel="dns-prefetch" href="https://picsum.photos" />
   <link rel="preconnect" href="https://images.unsplash.com" crossOrigin="" />
