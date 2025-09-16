@@ -1,5 +1,6 @@
 "use client";
 import React, { FormEvent, useCallback, useRef, useEffect } from 'react';
+import Image from 'next/image';
 import { Send } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -25,7 +26,7 @@ const DEFAULT_MAX = 500;
 const AssistantBubble = ({ content, mascotSrc }: { content: string; mascotSrc: string }) => (
   <div className="flex w-full justify-start">
     <div className="mr-2 mt-0.5 flex-shrink-0">
-      <img src={mascotSrc} alt="Owi" className="w-6 h-6 rounded-full ring-1 ring-slate-300 object-cover" loading="lazy" />
+  <Image src={mascotSrc} alt="Owi" width={24} height={24} className="w-6 h-6 rounded-full ring-1 ring-slate-300 object-cover" />
     </div>
     <div className="max-w-[80%] rounded-2xl rounded-bl-md bg-slate-100 text-slate-800 px-3 py-2 text-sm whitespace-pre-wrap shadow-sm">
       {content}
@@ -69,7 +70,7 @@ export function OwiChat({ messages, input, onInputChange, onSend, disabled, maxL
     <div className="flex flex-col h-full">
       <div ref={listRef} className="flex-1 overflow-y-auto px-1 py-3 space-y-2">
         {messages.length === 0 && !loading ? (
-          <div className="text-xs text-slate-500 dark:text-slate-400">Ketik instruksi, misal: "Tambahkan milestone untuk interview" atau "Selesaikan dalam 6 minggu".</div>
+          <div className="text-xs text-slate-500 dark:text-slate-400">Ketik instruksi, misal: &quot;Tambahkan milestone untuk interview&quot; atau &quot;Selesaikan dalam 6 minggu&quot;.</div>
         ) : (
           messages.map((m, i) => m.role === 'assistant'
             ? <AssistantBubble key={i} content={m.content} mascotSrc={mascotSrc} />
