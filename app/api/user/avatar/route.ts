@@ -53,18 +53,29 @@ export async function POST(req: NextRequest) {
         const base64 = dataUrl.substring(commaIdx + 1);
         const buff = Buffer.from(base64, 'base64');
         let optimized: Buffer | null = null;
-        try {
-          const sharp = (await import('sharp')).default;
-          let img = sharp(buff).rotate();
-            const metaInfo = await img.metadata();
-            const width = metaInfo.width || MAX_WIDTH;
-            const height = metaInfo.height || MAX_HEIGHT;
-            if (width > MAX_WIDTH || height > MAX_HEIGHT) {
-              img = img.resize({ width: Math.min(width, MAX_WIDTH), height: Math.min(height, MAX_HEIGHT), fit: 'inside' });
+        // Optional image optimization: if the 'sharp' package is NOT installed (e.g. smaller
+        // deployment or edge build), we silently skip optimization and keep original dataUrl.
+        // To enable: `npm i sharp` (node runtime only; not supported on edge runtimes).
+        if (process.env.AVATAR_TRANSFORM !== 'disabled') {
+          try {
+            // Dynamic import kept inside block so build doesn't hard-require 'sharp'.
+            // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+            // @ts-ignore - type only present when sharp is installed
+            const sharpMod = await import('sharp').catch(() => null);
+            const sharp = (sharpMod && 'default' in sharpMod ? sharpMod.default : sharpMod) as any;
+            if (sharp) {
+              let img = sharp(buff).rotate();
+              const metaInfo = await img.metadata();
+              const width = metaInfo.width || MAX_WIDTH;
+              const height = metaInfo.height || MAX_HEIGHT;
+              if (width > MAX_WIDTH || height > MAX_HEIGHT) {
+                img = img.resize({ width: Math.min(width, MAX_WIDTH), height: Math.min(height, MAX_HEIGHT), fit: 'inside' });
+              }
+              optimized = await img.webp({ quality: 80 }).toBuffer();
             }
-            optimized = await img.webp({ quality: 80 }).toBuffer();
-        } catch {
-          optimized = null; // fallback silently
+          } catch {
+            optimized = null; // swallow optimization errors
+          }
         }
         if (optimized) {
           url = `data:image/webp;base64,${optimized.toString('base64')}`;
