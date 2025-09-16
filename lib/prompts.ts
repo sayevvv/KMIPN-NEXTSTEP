@@ -18,6 +18,7 @@ export const explanationParser = StructuredOutputParser.fromZodSchema(explanatio
 
 // Aturan umum disisipkan ke semua archetype
 const COMMON_RULES = `OUTPUT HARUS berupa JSON valid sesuai skema tanpa field tambahan.
+KETAT: JANGAN gunakan blok markdown, JANGAN awali dengan \n atau teks lain, JANGAN bungkus dengan \`\`\`. Hanya raw JSON.
 Gunakan Bahasa Indonesia natural kecuali istilah teknis.
 Hindari pengulangan tidak perlu, jangan masukkan label seperti "Body:" atau "Penjelasan:".
 `; 

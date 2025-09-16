@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import dynamic from 'next/dynamic';
 // Lazy load flashcards to avoid blocking initial material paint
 const FlashcardsInline = dynamic(() => import('@/components/FlashcardsInline'), {
@@ -41,45 +41,52 @@ export default function IncrementalMaterial({ roadmapId, m, s, initialMaterial }
   // Background generation disabled per new flow (only first node auto, others manual)
   // const [backgroundGen, setBackgroundGen] = useState(false);
   // Reset state when navigation (m,s) changes.
+  // If initialMaterial exists, show it immediately (no artificial delay). Otherwise show skeleton until generation/fetch completes.
   useEffect(() => {
-    setMaterial(initialMaterial);
     setError(null);
-    setLoading(!initialMaterial);
     setSources(null);
     setSourcesError(null);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (initialMaterial) {
+      setMaterial(initialMaterial);
+      setLoading(false);
+      return;
+    }
+    // No initial material: clear and show skeleton until generation/fetch provides it.
+    setMaterial(null);
+    setLoading(true);
   }, [m, s, initialMaterial]);
 
-  const fetchRoadmapAndExtract = useCallback(async () => {
-    try {
-      const res = await fetch(`/api/roadmaps/${roadmapId}`);
-      if (!res.ok) throw new Error('Gagal memuat materi');
-      const data = await res.json();
-      const mats: any[][] = Array.isArray(data?.content?.materialsByMilestone) ? data.content.materialsByMilestone : [];
-      const cur = mats?.[m]?.[s] || null;
-      if (cur) setMaterial(cur);
-      return mats;
-    } catch (e: any) {
-      setError(e.message || 'Gagal memuat materi');
-      return [];
-    }
-  }, [roadmapId, m, s]);
+  // Keep a ref of the prop initialMaterial to avoid changing dependency array length
+  const initialMaterialRef = useRef<MaterialNode | null>(initialMaterial);
+  useEffect(() => { initialMaterialRef.current = initialMaterial; }, [initialMaterial]);
 
   // Generate current node if missing
   useEffect(() => {
     let aborted = false;
     (async () => {
-      if (material) return; // already present
+      // Skip if we already have material, or an initialMaterial prop exists (even if skeleton delay not yet applied)
+      if (material || initialMaterialRef.current) return;
       setLoading(true); setError(null);
       try {
         const res = await fetch(`/api/roadmaps/${roadmapId}/prepare-materials?m=${m}&s=${s}`, { method: 'POST' });
         if (!res.ok) {
           let msg = 'Gagal generate materi';
-            try { const j = await res.json(); msg = j?.error || msg; } catch {}
+          try { const j = await res.json(); msg = j?.error || msg; } catch {}
           throw new Error(msg);
         }
         if (aborted) return;
-        await fetchRoadmapAndExtract();
+        // Fetch roadmap to extract the freshly generated node
+        try {
+          const res2 = await fetch(`/api/roadmaps/${roadmapId}`);
+          if (res2.ok) {
+            const data = await res2.json();
+            const mats: any[][] = Array.isArray(data?.content?.materialsByMilestone) ? data.content.materialsByMilestone : [];
+            const cur = mats?.[m]?.[s] || null;
+            if (!aborted && cur) setMaterial(cur);
+          }
+        } catch (e2: any) {
+          if (!aborted) setError(e2.message || 'Gagal memuat materi');
+        }
       } catch (e: any) {
         if (!aborted) setError(e.message || 'Gagal generate materi');
       } finally {
@@ -87,7 +94,8 @@ export default function IncrementalMaterial({ roadmapId, m, s, initialMaterial }
       }
     })();
     return () => { aborted = true; };
-  }, [material, roadmapId, m, s, fetchRoadmapAndExtract]);
+  // Stable dependency list; we intentionally exclude initialMaterial prop to avoid changing array length when it transitions null->object
+  }, [material, roadmapId, m, s]);
 
   // Fetch enriched explanation sources once material is available (do not block main material render)
   useEffect(() => {
@@ -119,6 +127,46 @@ export default function IncrementalMaterial({ roadmapId, m, s, initialMaterial }
     })();
     return () => { aborted = true; };
   }, [material]);
+
+  // Dispatch context to assistant when material changes (and is available)
+  useEffect(() => {
+    if (!material) return;
+    try {
+      const payload = {
+        title: material.title || '',
+        body: (material.body || '').slice(0, 4000), // safeguard size
+        points: Array.isArray(material.points) ? material.points.slice(0, 12) : [],
+        roadmapId,
+        m,
+        s,
+      };
+      window.dispatchEvent(new CustomEvent('reader:context', { detail: payload }));
+    } catch {}
+  }, [material, roadmapId, m, s]);
+
+  // Background prefetch next material (if exists) to make forward navigation instant
+  useEffect(() => {
+    if (!material) return; // only after current ready
+    let aborted = false;
+    (async () => {
+      try {
+        // Fetch roadmap structure
+        const res = await fetch(`/api/roadmaps/${roadmapId}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        const mats: any[][] = Array.isArray(data?.content?.materialsByMilestone) ? data.content.materialsByMilestone : [];
+        const curMilestone = mats?.[m] || [];
+        let nextM = m, nextS = s + 1;
+        if (nextS >= curMilestone.length) { nextM = m + 1; nextS = 0; }
+        if (nextM >= mats.length) return; // no next
+        const target = mats?.[nextM]?.[nextS];
+        if (target) return; // already exists
+        // Trigger generation for next node without blocking UI
+        await fetch(`/api/roadmaps/${roadmapId}/prepare-materials?m=${nextM}&s=${nextS}`, { method: 'POST' });
+      } catch { /* silent */ }
+    })();
+    return () => { aborted = true; };
+  }, [material, roadmapId, m, s]);
 
   // Removed background generation logic.
 
@@ -206,12 +254,7 @@ export default function IncrementalMaterial({ roadmapId, m, s, initialMaterial }
         <p className="mt-4 text-[11px] text-slate-500 leading-relaxed">Sumber diambil otomatis untuk memberi referensi lanjutan. Verifikasi informasi jika digunakan untuk keputusan penting.</p>
       </div>
       <FlashcardsInline initialCtx={{ title: material?.title || '', body: material?.body || '', points: Array.isArray(material?.points) ? material.points : [], roadmapId, m, s }} />
-      <div className="mt-10 flex items-center justify-between">
-        <span />
-        <a href={`/dashboard/roadmaps/${roadmapId}`} className="inline-flex items-center gap-2 text-slate-700 font-semibold">
-          Kembali ke Roadmap
-        </a>
-      </div>
+      {/* Removed explicit back link; header already provides navigation. */}
   {/* Background generation notice removed */}
     </article>
   );

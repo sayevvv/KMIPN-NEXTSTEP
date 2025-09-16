@@ -28,10 +28,33 @@ export default function ReaderAssistantBubble() {
   // Listen for context updates from reader page
   useEffect(() => {
     function onCtx(e: any) {
-      if (e?.detail) setCtx(e.detail as ReaderContext);
+      if (!e?.detail) return;
+      const incoming = e.detail as ReaderContext;
+      if (!incoming) return;
+      setCtx(prev => {
+        if (!prev) return incoming;
+        // Shallow compare key fields to avoid unnecessary state updates
+        if (
+          prev.title === incoming.title &&
+          prev.body === incoming.body &&
+          prev.m === incoming.m &&
+          prev.s === incoming.s &&
+          prev.roadmapId === incoming.roadmapId
+        ) return prev;
+        return { ...prev, ...incoming };
+      });
     }
     window.addEventListener('reader:context', onCtx as any);
     return () => window.removeEventListener('reader:context', onCtx as any);
+  }, []);
+
+  // External open trigger (right panel button)
+  useEffect(() => {
+    function onOpenReq(e: any) {
+      if (e?.detail === 'open') setOpen(true);
+    }
+    window.addEventListener('owi:open', onOpenReq as any);
+    return () => window.removeEventListener('owi:open', onOpenReq as any);
   }, []);
 
   // Trigger slide-in animation when opening
@@ -121,7 +144,7 @@ export default function ReaderAssistantBubble() {
         <div className="fixed inset-0 z-50 flex items-end justify-end pointer-events-none p-3 sm:p-6">
           {/* Backdrop small screens */}
           <div className="absolute inset-0 bg-black/10 sm:bg-transparent" onClick={() => setOpen(false)} />
-          <div className={`relative w-full sm:w-[26rem] md:w-[30rem] max-h-[80vh] rounded-2xl shadow-2xl border border-slate-200 bg-white flex flex-col pointer-events-auto overflow-hidden transform transition-transform duration-300 ${slideIn ? 'translate-y-0 sm:translate-x-0' : 'translate-y-4 sm:translate-x-8 opacity-0'} ml-auto`}> 
+          <div className={`relative w-full sm:w-[22rem] md:w-[22rem] max-h-[88vh] h-[540px] sm:h-[560px] rounded-2xl shadow-xl border border-slate-200 bg-white flex flex-col pointer-events-auto overflow-hidden transform transition-all duration-300 ${slideIn ? 'translate-y-0 sm:translate-x-0 opacity-100' : 'translate-y-2 sm:translate-y-4 sm:translate-x-4 opacity-0'} ml-auto`}> 
             <div className="flex items-center gap-3 px-4 py-3 border-b border-slate-200 bg-gradient-to-r from-white to-slate-50">
               <div className="relative w-10 h-10 flex-shrink-0">
                 <Image src="/assets/mascot.webp" alt="Owi" fill sizes="40px" className="object-contain" />
@@ -134,24 +157,23 @@ export default function ReaderAssistantBubble() {
                 ×
               </button>
             </div>
-            <div className="px-4 pt-2 pb-2 border-b border-slate-200 bg-white/70 backdrop-blur supports-[backdrop-filter]:bg-white/60">
+            <div className="px-4 pt-2 pb-2 border-b border-slate-200 bg-white/80 backdrop-blur supports-[backdrop-filter]:bg-white/60 text-[11px]">
               <div className="flex items-start gap-2 text-[11px] text-slate-500">
                 <span className="inline-flex items-center justify-center h-5 w-5 rounded-full bg-blue-600 text-white text-[10px] font-bold">AI</span>
                 <p className="leading-snug">Ini konten AI generated, jangan lupa belajar dari sumber lain juga & cek sumber ya!</p>
               </div>
             </div>
-            <div className="relative flex-1 overflow-y-auto p-4 space-y-3" role="log" aria-live="polite" aria-relevant="additions" aria-atomic="false">
-              {history.length === 0 && (
-                <div className="absolute inset-0 flex items-center justify-center pointer-events-none px-4">
-                  <div className="flex flex-col items-center text-center gap-4 w-full max-w-sm">
-                    <div>
-                      <div className="text-xl font-extrabold leading-snug text-slate-700">{firstName},</div>
-                      <div className="mt-1 text-sm text-slate-600">Jangan ragu tanya materi ini.</div>
-                    </div>
-                    <div className="relative w-28 h-28 opacity-95">
-                      <Image src="/assets/mascot.webp" alt="Owi" fill sizes="112px" className="object-contain" />
-                    </div>
+            <div className="relative flex-1 overflow-y-auto p-4 space-y-3 bg-gradient-to-b from-white to-slate-50/40 flex flex-col" role="log" aria-live="polite" aria-relevant="additions" aria-atomic="false">
+              {history.length === 0 && !a && (
+                <div className="flex flex-col items-center justify-center text-center gap-4 w-full max-w-xs mx-auto flex-1 py-6">
+                  <div>
+                    <div className="text-lg font-extrabold leading-snug text-slate-700">{firstName},</div>
+                    <div className="mt-1 text-[13px] text-slate-600">Tanya apa saja tentang bagian materi ini.</div>
                   </div>
+                  <div className="relative w-24 h-24 opacity-95">
+                    <Image src="/assets/mascot.webp" alt="Owi" fill sizes="96px" className="object-contain" />
+                  </div>
+                  <div className="text-[11px] text-slate-400 max-w-[14rem] leading-snug">Privasi terjaga. Konteks hanya materi aktif & riwayat tanya sebelumnya.</div>
                 </div>
               )}
               {history.map((m,i)=>(
