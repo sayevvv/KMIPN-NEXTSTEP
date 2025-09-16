@@ -1,3 +1,4 @@
+/** Roadmap creation (desktop): form prompts + AI generation + interactive graph & chat edits. */
 // app/dashboard/new/page.tsx
 
 "use client";

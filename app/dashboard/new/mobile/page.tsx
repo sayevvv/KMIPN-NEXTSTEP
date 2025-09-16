@@ -1,3 +1,4 @@
+/** Roadmap creation – mobile optimized: simplified form, generation, minimal AI edit flow. */
 "use client";
 
 import { useEffect, useMemo, useRef, useState, FormEvent, Fragment } from "react";

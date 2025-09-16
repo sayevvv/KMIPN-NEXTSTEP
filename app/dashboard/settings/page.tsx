@@ -1,3 +1,4 @@
+/** User preferences & account danger zone (theme + delete account). */
 // app/dashboard/settings/page.tsx
 "use client";
 

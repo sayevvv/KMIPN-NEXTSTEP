@@ -1,3 +1,4 @@
+/** User profile overview: stats, activity, basic info, avatar & theme controls. */
 // app/dashboard/profile/page.tsx
 "use client";
 
