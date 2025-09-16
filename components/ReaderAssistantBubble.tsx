@@ -101,189 +101,77 @@ export default function ReaderAssistantBubble() {
 
   return (
     <>
-      {/* Launcher: fixed bottom-right on all screens (hidden when open) */}
+      {/* Launcher */}
       {!open && (
-        <div
-          className="fixed z-50"
-          style={{
-            bottom: 'calc(2rem + env(safe-area-inset-bottom, 0px))',
-            right: 'calc(2rem + env(safe-area-inset-right, 0px))',
-          }}
-        >
-          <div className="relative animate-mascot">
-            <button
-              aria-label="Buka asisten"
-              onClick={() => setOpen(true)}
-              className="relative h-20 w-20 transition-transform duration-200 hover:scale-105"
-              title="Buka asisten"
-            >
-              <Image src="/assets/mascot.png" alt="Asisten" fill sizes="80px" className="object-contain drop-shadow-xl" />
-            </button>
-            {/* Bubble anchored to the left side of the icon, vertically centered */}
-            <div className="absolute right-full top-1/2 -translate-y-1/2 -translate-x-2 select-none pointer-events-none">
-              <div className="inline-block whitespace-nowrap rounded-3xl bg-white shadow px-5 py-1.5 text-xs font-semibold text-slate-800 border border-slate-200">
-                Bingung, tanya saya!
-              </div>
+        <div className="fixed z-50" style={{ bottom: 'calc(1.5rem + env(safe-area-inset-bottom,0px))', right: 'calc(1.5rem + env(safe-area-inset-right,0px))' }}>
+          <button
+            onClick={() => setOpen(true)}
+            aria-label="Buka Owi"
+            className="group relative h-16 w-16 rounded-full shadow-lg bg-white border border-slate-200 flex items-center justify-center hover:shadow-xl transition-all"
+          >
+            <Image src="/assets/mascot.webp" alt="Owi" width={64} height={64} className="object-contain" />
+            <div className="absolute right-full top-1/2 -translate-y-1/2 -translate-x-3 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+              <div className="bg-white border border-slate-200 shadow-md rounded-2xl px-4 py-1.5 text-xs font-semibold text-slate-700 whitespace-nowrap">Bingung? Tanya Owi!</div>
             </div>
-          </div>
+          </button>
         </div>
       )}
-
-      {/* Desktop docked panel (shown when open) */}
+      {/* Unified adaptive panel */}
       {open && (
-        <div className="hidden xl:block fixed right-6 top-[calc(6rem+0.5rem)] h-[calc(100vh-7rem)] w-[22rem] z-30 pointer-events-none pt-1">
-          <div className={`xl:flex xl:flex-col h-full w-full rounded-xl border border-slate-200 bg-white overflow-hidden pointer-events-auto transform transition-transform duration-300 ${slideIn ? 'translate-x-0' : 'translate-x-full'}`}>
-            <div className="px-4 py-3 border-b border-slate-200 bg-white flex items-center justify-between">
-              <div className="font-semibold">Asisten Belajar</div>
-            <button
-              type="button"
-              aria-label="Tutup panel"
-              onClick={() => setOpen(false)}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-500 hover:text-slate-800 hover:bg-slate-100"
-              title="Tutup"
-            >
-              ×
-            </button>
-            </div>
-  <div className="relative flex-1 overflow-y-auto p-4 bg-white space-y-3" role="log" aria-live="polite" aria-relevant="additions" aria-atomic="false">
-              {history.length === 0 && (
-                <div className="absolute inset-0 flex items-center justify-center pointer-events-none px-3">
-                  <div className="flex flex-col items-center text-center gap-3 w-full max-w-md">
-                    <div>
-                      <div className="text-2xl font-extrabold leading-snug text-slate-700 dark:text-slate-200">{firstName},</div>
-                      <div className="mt-1 text-sm text-slate-600 dark:text-slate-300">{basePhrase}</div>
-                    </div>
-                    <div className="relative w-28 h-28 sm:w-32 sm:h-32 opacity-95">
-                      <Image src="/assets/mascot.png" alt="Asisten" fill sizes="128px" className="object-contain" />
-                    </div>
-                  </div>
-                </div>
-              )}
-            {history.map((m, i) => (
-              <div
-                key={i}
-                className={`inline-block w-fit max-w-[85%] break-words ${m.role === 'user' ? 'ml-auto text-white bg-blue-600' : 'mr-auto bg-slate-100'} rounded-2xl px-3 py-2 text-sm whitespace-pre-wrap`}
-              >
-                {m.content}
+        <div className="fixed inset-0 z-50 flex items-end justify-end pointer-events-none p-3 sm:p-6">
+          {/* Backdrop small screens */}
+          <div className="absolute inset-0 bg-black/10 sm:bg-transparent" onClick={() => setOpen(false)} />
+          <div className={`relative w-full sm:w-[26rem] md:w-[30rem] max-h-[80vh] rounded-2xl shadow-2xl border border-slate-200 bg-white flex flex-col pointer-events-auto overflow-hidden transform transition-transform duration-300 ${slideIn ? 'translate-y-0 sm:translate-x-0' : 'translate-y-4 sm:translate-x-8 opacity-0'} ml-auto`}> 
+            <div className="flex items-center gap-3 px-4 py-3 border-b border-slate-200 bg-gradient-to-r from-white to-slate-50">
+              <div className="relative w-10 h-10 flex-shrink-0">
+                <Image src="/assets/mascot.webp" alt="Owi" fill sizes="40px" className="object-contain" />
               </div>
-            ))}
-            {a && history.length===0 ? (
-              <div className="inline-block w-fit max-w-[85%] break-words mr-auto bg-slate-100 rounded-2xl px-3 py-2 text-sm whitespace-pre-wrap">{a}</div>
-            ) : null}
-            </div>
-            <div className="p-3 border-t border-slate-200 bg-white">
-              <form
-                onSubmit={(e) => { e.preventDefault(); ask(); }}
-                className="border border-slate-300 rounded-lg flex items-end gap-2 p-2 focus-within:ring-2 focus-within:ring-slate-300"
-                aria-label="Kirim pertanyaan ke asisten"
-              >
-                <label htmlFor="chat-input" className="sr-only">Pertanyaan</label>
-                <textarea
-                  id="chat-input"
-                  ref={textareaRef}
-                  value={q}
-                  onChange={(e)=>setQ(e.target.value)}
-                  onCompositionStart={() => { composingRef.current = true; }}
-                  onCompositionEnd={() => { composingRef.current = false; }}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && !e.shiftKey && !composingRef.current) {
-                      e.preventDefault();
-                      ask();
-                    }
-                  }}
-                  placeholder="Tulis pertanyaan tentang materi ini…"
-                  className="flex-1 max-h-48 overflow-hidden resize-none border-none outline-none focus:outline-none bg-transparent px-2 py-1 text-sm"
-                  rows={1}
-                  autoComplete="off"
-                  enterKeyHint="send"
-                  spellCheck
-                  maxLength={1000}
-                  aria-label="Pertanyaan untuk asisten"
-                  disabled={loading}
-                />
-                <button
-                  type="submit"
-                  disabled={loading || q.trim().length === 0}
-                  aria-disabled={loading || q.trim().length === 0}
-                  aria-busy={loading}
-                  className="px-3 py-2 rounded-md bg-blue-600 text-white text-sm font-semibold min-w-[84px] disabled:opacity-50 disabled:cursor-not-allowed"
-                  title="Kirim pertanyaan"
-                >
-                  {loading ? 'Mengirim…' : 'Kirim'}
-                </button>
-              </form>
-            {ctx ? <div className="mt-2 text-[11px] text-slate-500 truncate">Konteks: {ctx.title}</div> : <div className="mt-2 text-[11px] text-slate-400">Konteks materi belum dimuat</div>}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Mobile overlay panel */}
-      {open && (
-        <div className="xl:hidden fixed inset-0 z-40">
-          <div className="absolute inset-0 bg-black/30" onClick={() => setOpen(false)} />
-          <div className={`absolute right-0 top-0 h-full w-full max-w-md bg-white shadow-2xl border-l border-slate-200 flex flex-col transform transition-transform duration-300 ${slideIn ? 'translate-x-0' : 'translate-x-full'}`}>
-            <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
-              <div className="font-semibold">Asisten Belajar</div>
-              <button
-                type="button"
-                aria-label="Tutup panel"
-                onClick={() => setOpen(false)}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-500 hover:text-slate-800 hover:bg-slate-100"
-                title="Tutup"
-              >
+              <div className="min-w-0 flex-1">
+                <div className="text-sm font-semibold text-slate-800 leading-tight">Owi – Asisten Belajarmu</div>
+                <div className="text-[11px] text-slate-500">Bingung? Tanya Owi!</div>
+              </div>
+              <button onClick={() => setOpen(false)} aria-label="Tutup" className="h-8 w-8 inline-flex items-center justify-center rounded-md text-slate-500 hover:text-slate-800 hover:bg-slate-100">
                 ×
               </button>
             </div>
-  <div className="relative flex-1 overflow-y-auto p-4 space-y-3 bg-white" role="log" aria-live="polite" aria-relevant="additions" aria-atomic="false">
+            <div className="px-4 pt-2 pb-2 border-b border-slate-200 bg-white/70 backdrop-blur supports-[backdrop-filter]:bg-white/60">
+              <div className="flex items-start gap-2 text-[11px] text-slate-500">
+                <span className="inline-flex items-center justify-center h-5 w-5 rounded-full bg-blue-600 text-white text-[10px] font-bold">AI</span>
+                <p className="leading-snug">Ini konten AI generated, jangan lupa belajar dari sumber lain juga & cek sumber ya!</p>
+              </div>
+            </div>
+            <div className="relative flex-1 overflow-y-auto p-4 space-y-3" role="log" aria-live="polite" aria-relevant="additions" aria-atomic="false">
               {history.length === 0 && (
                 <div className="absolute inset-0 flex items-center justify-center pointer-events-none px-4">
-                  <div className="flex flex-col items-center text-center gap-4 w-full max-w-md">
+                  <div className="flex flex-col items-center text-center gap-4 w-full max-w-sm">
                     <div>
-                      <div className="text-2xl font-extrabold leading-snug text-slate-700 dark:text-slate-200">{firstName},</div>
-                      <div className="mt-1 text-base text-slate-600 dark:text-slate-300">{basePhrase}</div>
+                      <div className="text-xl font-extrabold leading-snug text-slate-700">{firstName},</div>
+                      <div className="mt-1 text-sm text-slate-600">Jangan ragu tanya materi ini.</div>
                     </div>
-                    <div className="relative w-28 h-28 md:w-32 md:h-32 opacity-95">
-                      <Image src="/assets/mascot.png" alt="Asisten" fill sizes="128px" className="object-contain" />
+                    <div className="relative w-28 h-28 opacity-95">
+                      <Image src="/assets/mascot.webp" alt="Owi" fill sizes="112px" className="object-contain" />
                     </div>
                   </div>
                 </div>
               )}
-              {history.map((m, i) => (
-                <div
-                  key={i}
-                  className={`inline-block w-fit max-w-[85%] break-words ${m.role === 'user' ? 'ml-auto text-white bg-blue-600' : 'mr-auto bg-slate-100'} rounded-2xl px-3 py-2 text-sm whitespace-pre-wrap`}
-                >
-                  {m.content}
-                </div>
+              {history.map((m,i)=>(
+                <div key={i} className={`max-w-[80%] rounded-2xl px-3 py-2 text-sm whitespace-pre-wrap shadow-sm ${m.role==='user' ? 'ml-auto bg-blue-600 text-white rounded-br-md' : 'mr-auto bg-slate-100 text-slate-800 rounded-bl-md'}`}>{m.content}</div>
               ))}
-              {a && history.length === 0 ? (
-                <div className="inline-block w-fit max-w-[85%] break-words mr-auto bg-slate-100 rounded-2xl px-3 py-2 text-sm whitespace-pre-wrap">{a}</div>
-              ) : null}
+              {a && history.length===0 && (
+                <div className="max-w-[80%] rounded-2xl px-3 py-2 text-sm whitespace-pre-wrap shadow-sm mr-auto bg-slate-100 text-slate-800 rounded-bl-md">{a}</div>
+              )}
             </div>
-            <div
-              className="p-3 border-t border-slate-200"
-              style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom, 0px))' }}
-            >
-              <form
-                onSubmit={(e) => { e.preventDefault(); ask(); }}
-                className="border border-slate-300 rounded-lg flex items-end gap-2 p-2 focus-within:ring-2 focus-within:ring-slate-300"
-                aria-label="Kirim pertanyaan ke asisten"
-              >
-                <label htmlFor="chat-input-mobile" className="sr-only">Pertanyaan</label>
+            <div className="p-3 border-t border-slate-200 bg-white">
+              <form onSubmit={(e)=>{ e.preventDefault(); ask(); }} className="border border-slate-300 rounded-lg flex items-end gap-2 p-2 focus-within:ring-2 focus-within:ring-slate-300" aria-label="Kirim pertanyaan ke Owi">
+                <label htmlFor="owi-chat-input" className="sr-only">Pertanyaan</label>
                 <textarea
-                  id="chat-input-mobile"
+                  id="owi-chat-input"
                   ref={textareaRef}
                   value={q}
                   onChange={(e)=>setQ(e.target.value)}
-                  onCompositionStart={() => { composingRef.current = true; }}
-                  onCompositionEnd={() => { composingRef.current = false; }}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && !e.shiftKey && !composingRef.current) {
-                      e.preventDefault();
-                      ask();
-                    }
-                  }}
+                  onCompositionStart={()=>{ composingRef.current = true; }}
+                  onCompositionEnd={()=>{ composingRef.current = false; }}
+                  onKeyDown={(e)=>{ if(e.key==='Enter' && !e.shiftKey && !composingRef.current){ e.preventDefault(); ask(); } }}
                   placeholder="Tulis pertanyaan tentang materi ini…"
                   className="flex-1 max-h-48 overflow-hidden resize-none border-none outline-none focus:outline-none bg-transparent px-2 py-1 text-sm"
                   rows={1}
@@ -291,19 +179,9 @@ export default function ReaderAssistantBubble() {
                   enterKeyHint="send"
                   spellCheck
                   maxLength={1000}
-                  aria-label="Pertanyaan untuk asisten"
                   disabled={loading}
                 />
-                <button
-                  type="submit"
-                  disabled={loading || q.trim().length === 0}
-                  aria-disabled={loading || q.trim().length === 0}
-                  aria-busy={loading}
-                  className="px-3 py-2 rounded-md bg-blue-600 text-white text-sm font-semibold min-w-[84px] disabled:opacity-50 disabled:cursor-not-allowed"
-                  title="Kirim pertanyaan"
-                >
-                  {loading ? 'Mengirim…' : 'Kirim'}
-                </button>
+                <button type="submit" disabled={loading || q.trim().length===0} className="px-3 py-2 rounded-md bg-blue-600 text-white text-sm font-semibold min-w-[84px] disabled:opacity-50 disabled:cursor-not-allowed" aria-label="Kirim pertanyaan">{loading? 'Mengirim…':'Kirim'}</button>
               </form>
               {ctx ? <div className="mt-2 text-[11px] text-slate-500 truncate">Konteks: {ctx.title}</div> : <div className="mt-2 text-[11px] text-slate-400">Konteks materi belum dimuat</div>}
             </div>

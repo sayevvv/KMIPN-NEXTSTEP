@@ -1,5 +1,5 @@
+/** Browse page loading skeleton (server-only, no client JS). */
 // app/dashboard/browse/loading.tsx
-// Server skeleton (no client JS) for fast perceived navigation.
 export default function BrowseLoading() {
   return (
     <div className="h-full overflow-y-auto bg-white dark:bg-slate-900" aria-busy="true" aria-live="polite">

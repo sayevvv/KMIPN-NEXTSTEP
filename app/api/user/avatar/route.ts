@@ -1,3 +1,14 @@
+/**
+ * Endpoint: POST /api/user/avatar
+ * Purpose: Update the authenticated user's avatar via either an https URL or a small inline data URL (base64 image).
+ * Auth: Requires NextAuth session. Returns 401 if absent.
+ * Input (JSON): { url?: string; dataUrl?: string }
+ *   - url: must be https.
+ *   - dataUrl: data:image/*; size limited (~2MB raw base64) and optionally optimized to webp via dynamic sharp import.
+ * Security: Same-origin check + per-IP rate limit (5 / 60s). Size and protocol validation.
+ * Optional Optimization: If 'sharp' dependency present and AVATAR_TRANSFORM != 'disabled', image resized to max 256x256 and converted to webp.
+ * Output: { success: true, image: string } or { error }.
+ */
 // app/api/user/avatar/route.ts
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth/next';

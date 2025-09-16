@@ -1,3 +1,9 @@
+/**
+ * Endpoint: POST /api/roadmaps/:id/publish
+ * Purpose: Toggle publish state of a user-owned roadmap (publish=true/false).
+ * Guards: Cannot publish forked roadmap; requires at least minimal generated materials (1 per milestone with tasks) and not in-progress.
+ * Effects: On publish sets slug (unique) + publishedAt; on unpublish clears published flags and verified status, revalidates cache tags.
+ */
 import { NextRequest, NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import { getServerSession } from "next-auth/next";

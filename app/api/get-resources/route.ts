@@ -1,3 +1,11 @@
+/**
+ * Endpoint: POST /api/get-resources
+ * Purpose: Return a small curated list (phase 1 static mapping) of learning resources based on topic keywords.
+ * Input: { topic: string }
+ * Output: { resources: Array<{ title: string; url: string; source: string }> }
+ * Behavior: Regex match against predefined lists; fallback to generic search placeholders.
+ * Notes: Placeholder implementation prior to integrating real search / RAG enrichment.
+ */
 // app/api/get-resources/route.ts
 
 import { NextRequest, NextResponse } from 'next/server';

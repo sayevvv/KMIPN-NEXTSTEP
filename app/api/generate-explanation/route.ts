@@ -1,7 +1,14 @@
 // app/api/generate-explanation/route.ts
+/**
+ * Endpoint: POST /api/generate-explanation
+ * Tujuan: Generate penjelasan panjang terstruktur untuk sebuah topik.
+ * Input JSON: { topic: string, details?: string }
+ * Output JSON: { explanation: string, sources?: {title,url}[] }
+ * Parser: `explanationParser` (lihat lib/prompts.ts)
+ * Catatan: Archetype dipilih heuristik via classifyTopic(); RAG ringan menambah sumber.
+ */
 
 import { NextRequest, NextResponse } from "next/server";
-import { z } from "zod";
 import { ChatGoogleGenerativeAI } from "@langchain/google-genai";
 import { explanationParser, archetypePrompts, resolveArchetype } from "@/lib/prompts";
 import { search } from "@/lib/search";

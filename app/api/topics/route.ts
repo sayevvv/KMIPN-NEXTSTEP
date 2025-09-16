@@ -1,3 +1,10 @@
+/**
+ * Endpoint: GET /api/topics
+ * Purpose: Provide a list of reference topics (id, slug, name) used to categorize roadmaps/material.
+ * Behavior: Attempts to read from DB; if empty, triggers a lazy seed (best-effort) then re-queries.
+ * Output: { topics: Array<{ id: string; slug: string; name: string }> } (empty array on failure).
+ * Notes: Silent failure fallback keeps UX functional even if seeding or table access fails.
+ */
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { seedTopics } from '@/lib/topics/seed';

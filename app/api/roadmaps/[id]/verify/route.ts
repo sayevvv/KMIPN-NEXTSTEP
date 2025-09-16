@@ -1,3 +1,9 @@
+/**
+ * Endpoint: POST /api/roadmaps/:id/verify
+ * Purpose: Admin-only toggle of verified flag on a published roadmap.
+ * Input: JSON or form with { verified?: boolean } (default true if omitted).
+ * Guards: Must be published; requires ADMIN role.
+ */
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/auth.config';

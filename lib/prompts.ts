@@ -1,24 +1,28 @@
-// lib/prompts.ts
-// Prompt archetype library for explanation generation
+/**
+ * lib/prompts.ts
+ * Pustaka archetype prompt untuk berbagai gaya penjelasan (konseptual, praktis, analitis, faktual).
+ * Setiap PromptTemplate menghasilkan output JSON terstruktur sesuai `explanationSchema`.
+ * Tujuan: konsistensi struktur + memudahkan post-processing / rendering UI.
+ */
 
 import { z } from 'zod';
 import { StructuredOutputParser } from 'langchain/output_parsers';
 import { PromptTemplate } from '@langchain/core/prompts';
 
-// Unified output schema (can be extended later with metadata fields)
+/** Unified output schema (dapat diperluas dengan metadata lain) */
 export const explanationSchema = z.object({
   explanation: z.string().describe('Penjelasan final yang sudah dibersihkan, siap ditampilkan.'),
 });
 
 export const explanationParser = StructuredOutputParser.fromZodSchema(explanationSchema);
 
-// Helper: base system instruction additions common across archetypes
+// Aturan umum disisipkan ke semua archetype
 const COMMON_RULES = `OUTPUT HARUS berupa JSON valid sesuai skema tanpa field tambahan.
 Gunakan Bahasa Indonesia natural kecuali istilah teknis.
 Hindari pengulangan tidak perlu, jangan masukkan label seperti "Body:" atau "Penjelasan:".
 `; 
 
-// 1. Conceptual archetype (default theoretical explanation)
+/** Archetype konsep umum (definisi + mekanisme + contoh + ringkasan) */
 export const conceptualPrompt = new PromptTemplate({
   template: `Anda adalah mentor ahli yang menjelaskan konsep teoretis kepada pemula.
 ${COMMON_RULES}
@@ -39,7 +43,7 @@ TULIS PENJELASAN.
   partialVariables: { format_instructions: explanationParser.getFormatInstructions() },
 });
 
-// 2. Practical skill archetype (how-to / tutorial)
+/** Archetype keterampilan praktis (langkah-langkah actionable) */
 export const practicalSkillPrompt = new PromptTemplate({
   template: `Anda adalah instruktur praktis untuk keterampilan / teknik.
 ${COMMON_RULES}
@@ -63,7 +67,7 @@ TULIS TUTORIAL.
   partialVariables: { format_instructions: explanationParser.getFormatInstructions() },
 });
 
-// 3. Analytical archetype (case study / structured analysis)
+/** Archetype analitis (struktur analisis formal) */
 export const analyticalPrompt = new PromptTemplate({
   template: `Anda adalah analis profesional yang menyusun analisis terstruktur.
 ${COMMON_RULES}
@@ -86,7 +90,7 @@ TULIS ANALISIS.
   partialVariables: { format_instructions: explanationParser.getFormatInstructions() },
 });
 
-// 4. Factual list archetype (lists, timelines, memorization aids)
+/** Archetype daftar faktual (timeline / glossary / bullet ringkas) */
 export const factualListPrompt = new PromptTemplate({
   template: `Anda menyusun ringkasan faktual terstruktur untuk membantu menghafal / memetakan informasi.
 ${COMMON_RULES}
@@ -112,6 +116,9 @@ export const archetypePrompts: Record<string, PromptTemplate> = {
 
 export type ArchetypeKey = keyof typeof archetypePrompts;
 
+/**
+ * Memetakan string bebas ke key archetype sah. Default ke 'conceptual'.
+ */
 export function resolveArchetype(key: string): ArchetypeKey {
   if (key in archetypePrompts) return key as ArchetypeKey;
   return 'conceptual';

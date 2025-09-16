@@ -1,3 +1,9 @@
+/**
+ * Endpoint: POST /api/roadmaps/edit
+ * Purpose: AI-assisted in-place modification of an existing roadmap JSON given user instructions.
+ * Input: { current: RoadmapJSON; instruction: string; promptMode?: string; constraints?: any }
+ * Output: { updated: RoadmapJSON; summary: string }
+ */
 // app/api/roadmaps/edit/route.ts
 
 import { NextRequest, NextResponse } from "next/server";

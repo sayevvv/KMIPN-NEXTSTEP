@@ -1,7 +1,14 @@
 import { prisma } from './prisma';
 import { cache } from 'react';
 
-// Non-personal data (can be cached briefly)
+/**
+ * lib/dashboardData.ts
+ * Kumpulan loader data untuk dashboard dengan pemisahan:
+ * - Non-personal (bisa dicache singkat via React cache())
+ * - Personal (tidak dicache karena tergantung userId)
+ */
+
+// Non-personal (popular/recommended) — aman dicache
 export const loadRecommendedTopics = cache(async () => {
   try {
     const rows = await (prisma as any).roadmapTopic.groupBy({ by: ['topicId'], _count: { topicId: true }, orderBy: { _count: { topicId: 'desc' } }, take: 8 });
@@ -12,6 +19,7 @@ export const loadRecommendedTopics = cache(async () => {
   } catch { return []; }
 });
 
+/** Memuat daftar roadmap populer (published terbaru) */
 export const loadPopular = cache(async () => {
   try {
     const items = await (prisma as any).roadmap.findMany({
@@ -24,7 +32,8 @@ export const loadPopular = cache(async () => {
   } catch { return []; }
 });
 
-// Personalized (no cache)
+// Personalized (tidak dicache)
+/** Roadmap yang sedang berjalan (progress 0 < p < 100) milik user */
 export async function loadInProgress(userId?: string) {
   if (!userId) return [];
   try {
@@ -37,6 +46,7 @@ export async function loadInProgress(userId?: string) {
   } catch { return []; }
 }
 
+/** Rekomendasi sederhana: roadmap lain yang berbagi topic dengan roadmap milik user */
 export async function loadForYou(userId?: string) {
   if (!userId) return [];
   try {

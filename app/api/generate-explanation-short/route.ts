@@ -1,5 +1,11 @@
 // app/api/generate-explanation-short/route.ts
-
+/**
+ * Endpoint: POST /api/generate-explanation-short
+ * Tujuan: Menghasilkan ringkasan padat (3–4 kalimat) dari topik.
+ * Input: { topic: string, details?: string }
+ * Output: { explanation: string }
+ * Aturan penting: tanpa heading, bukan bullet list, Bahasa Indonesia lugas.
+ */
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { ChatGoogleGenerativeAI } from "@langchain/google-genai";

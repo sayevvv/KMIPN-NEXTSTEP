@@ -1,6 +1,12 @@
+/**
+ * Endpoint: POST /api/roadmaps/analyze-input
+ * Purpose: Heuristically + LLM-augmented validation of a user topic request before roadmap generation.
+ * Input: { rawInput: string; mode?: string; details?: string; level?: string; goal?: string }
+ * Output: { status: 'valid'|'invalid'; reason: string; suggestion: string; cleaned_topic?: string }
+ * Logic: Local quick heuristics (length, generic term filters, gibberish detection) short‑circuit; otherwise Gemini parses & classifies.
+ * Fallback: If model fails, treat as valid with advisory suggestion unless trivially empty already handled.
+ */
 // app/api/roadmaps/analyze-input/route.ts
-// Menganalisis input pengguna sebelum pembuatan roadmap.
-// Mengembalikan JSON terstruktur: { status: 'valid' | 'invalid', reason, suggestion, cleaned_topic? }
 
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';

@@ -1,3 +1,12 @@
+/**
+ * Endpoint: POST /api/generate-title
+ * Purpose: Produce a concise (3–8 words) Indonesian title summarizing a learning roadmap/topic context.
+ * Input (JSON body): { topic: string; details?: string }
+ * Output: { title: string }
+ * Security: Origin check + simple in-memory rate limit (20 req / 60s per IP).
+ * Model: Gemini 1.5 Flash (temperature 0.7) with structured JSON parsing via Zod.
+ * Constraints: No decorative quotes, avoid the word 'Roadmap' unless essential, natural and appealing phrasing.
+ */
 // app/api/generate-title/route.ts
 
 import { NextRequest, NextResponse } from "next/server";

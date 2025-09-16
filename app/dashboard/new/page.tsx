@@ -13,6 +13,7 @@ import { Transition } from "@headlessui/react";
 import { useSession } from "next-auth/react";
 import { cn } from '@/lib/utils';
 import { GitBranch, LayoutList, FilePlus2 } from 'lucide-react'; // removed unused BookOpen, Hammer, Dumbbell
+import OwiChat, { OwiMessage } from '@/components/OwiChat';
 
 // --- Skema Zod ---
 const roadmapSchema = z.object({
@@ -33,32 +34,7 @@ type RoadmapData = z.infer<typeof roadmapSchema>;
 
 type Milestone = RoadmapData["milestones"][0];
 
-// Chat UI components
-const ChatBubble = ({ role, content }: { role: 'user'|'assistant'; content: string }) => {
-  const isUser = role === 'user';
-  return (
-    <div className={cn('flex w-full', isUser ? 'justify-end' : 'justify-start')}>
-      <div className={cn(
-        'max-w-[80%] rounded-2xl px-3 py-2 text-sm whitespace-pre-wrap shadow-sm',
-        isUser ? 'bg-blue-600 text-white rounded-br-md' : 'bg-slate-100 text-slate-800 rounded-bl-md'
-      )}>
-        {content}
-      </div>
-    </div>
-  );
-};
-
-const TypingBubble = () => (
-  <div className="flex justify-start">
-    <div className="bg-slate-100 text-slate-800 rounded-2xl rounded-bl-md px-3 py-2 text-sm shadow-sm">
-      <span className="inline-flex gap-1">
-        <span className="size-1.5 rounded-full bg-slate-500 animate-pulse" />
-        <span className="size-1.5 rounded-full bg-slate-500 animate-pulse [animation-delay:120ms]" />
-        <span className="size-1.5 rounded-full bg-slate-500 animate-pulse [animation-delay:240ms]" />
-      </span>
-    </div>
-  </div>
-);
+// Chat UI moved to OwiChat component
 
 // --- Modal Detail Node (tanpa AI & mindmap) ---
 const NodeDetailModal = ({ milestone, onClose }: { milestone: Milestone; onClose: () => void }) => (
@@ -174,10 +150,9 @@ export default function NewRoadmapPage() {
   const [useAltModel, setUseAltModel] = useState(false);
   const [modelMenuOpen, setModelMenuOpen] = useState(false);
   // Chat-like AI edit state (now lives in the left panel after roadmap exists)
-  const [chatMessages, setChatMessages] = useState<{ role: 'user'|'assistant'; content: string }[]>([]);
+  const [chatMessages, setChatMessages] = useState<OwiMessage[]>([]);
   const [chatInput, setChatInput] = useState('');
   const [chatLoading, setChatLoading] = useState(false);
-  const [useAdvancedContext, setUseAdvancedContext] = useState(false);
   const [listKey, setListKey] = useState(0);
   const [newFormOpen, setNewFormOpen] = useState(false);
 
@@ -383,7 +358,13 @@ export default function NewRoadmapPage() {
       const data = await response.json();
       const parsedData = roadmapSchema.safeParse(data);
       if (parsedData.success) {
+        const isFirstGeneration = !roadmapData; // capture before overwrite
         setRoadmapData(parsedData.data);
+        if (isFirstGeneration) {
+          setChatMessages((msgs) => msgs.length === 0
+            ? [...msgs, { role: 'assistant', content: 'Rencana Belajarmu Sudah jadi!' }]
+            : msgs);
+        }
   setIsSaved(false);
         // Snapshot the topic used for this roadmap to keep header stable while drafting a new one
         setActiveTopic(effectiveTopic);
@@ -486,7 +467,6 @@ export default function NewRoadmapPage() {
     setChatMessages([]);
     setChatInput('');
     setChatLoading(false);
-    setUseAdvancedContext(false);
     setListKey((k) => k + 1);
     setSelectedMilestone(null);
   // clear only selection; no AI/mindmap state to reset anymore
@@ -495,21 +475,29 @@ export default function NewRoadmapPage() {
     try { show({ type: 'info', title: 'Dibatalkan', message: 'Pembuatan roadmap dibatalkan.' }); } catch {}
   };
 
-  const handleChatSubmit = async (e: FormEvent) => {
+  const handleChatSubmit = async (e: FormEvent, externalText?: string) => {
     e.preventDefault();
     if (!roadmapData || !chatInput.trim()) return;
-    const userMsg = { role: 'user' as const, content: chatInput.trim() };
+        const raw = (externalText ?? chatInput).trim();
+        if (!roadmapData || !raw) return;
+        // Guard panjang (mirror dengan OwiChat)
+        if (raw.length > 500) {
+          try { show({ type: 'error', title: 'Pesan Terlalu Panjang', message: 'Maksimum 500 karakter.' }); } catch {}
+          return;
+        }
+        const userMsg = { role: 'user' as const, content: raw };
     setChatMessages((m) => [...m, userMsg]);
     setChatLoading(true);
     try {
-  const constraints = useAdvancedContext ? { availableDays, dailyDuration, startDate, endDate, finalGoal, userLevel } : undefined;
+  // Advanced context removed – constraints always undefined (simplified UX)
+        const constraints = undefined;
       const res = await fetch('/api/roadmaps/edit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           current: roadmapData,
-          instruction: chatInput.trim(),
-          promptMode: useAdvancedContext ? 'advanced' : 'simple',
+            instruction: raw,
+          promptMode: 'simple',
           constraints,
         }),
       });
@@ -527,7 +515,7 @@ export default function NewRoadmapPage() {
       setChatMessages((m) => [...m, { role: 'assistant', content: err.message || 'Terjadi kesalahan.' }]);
     } finally {
       setChatLoading(false);
-      setChatInput('');
+  if (!externalText) setChatInput('');
       setListKey((k) => k + 1);
     }
   };
@@ -860,7 +848,7 @@ export default function NewRoadmapPage() {
           <>
             <header className="flex items-center justify-between gap-3">
               <div className="flex-1 min-w-0">
-                <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Edit Roadmap Dengan AI</h1>
+                <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Chat dengan Owi</h1>
                 <p className="mt-2 text-sm text-slate-500 dark:text-slate-400 truncate">Gunakan instruksi untuk memodifikasi roadmap Anda.</p>
               </div>
               <button
@@ -873,35 +861,19 @@ export default function NewRoadmapPage() {
                 <FilePlus2 className="h-4 w-4" />
               </button>
             </header>
-            <div className="mt-4">
-              <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
-                <input type="checkbox" className="rounded" checked={useAdvancedContext} onChange={(e)=>setUseAdvancedContext(e.target.checked)} />
-                Advanced
-              </label>
-            </div>
-            <div key={listKey} className="flex-1 overflow-y-auto px-1 py-3 space-y-2">
-              {chatMessages.length === 0 ? (
-                <div className="text-xs text-slate-500 dark:text-slate-400">Ketik instruksi, misal: &quot;Tambahkan milestone untuk interview&quot; atau &quot;Selesaikan dalam 6 minggu&quot;.</div>
-              ) : (
-                chatMessages.map((m, i) => (
-                  <ChatBubble key={i} role={m.role} content={m.content} />
-                ))
-              )}
-              {chatLoading && <TypingBubble />}
-            </div>
-            <form onSubmit={handleChatSubmit} className="border-t border-slate-200 dark:border-slate-800 pt-3 flex items-center gap-2" aria-busy={chatLoading}>
-              <input
-                value={chatInput}
-                onChange={(e)=>setChatInput(e.target.value)}
-                placeholder="Tulis instruksi edit…"
-                disabled={chatLoading || genActive}
-                className="flex-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-60"
-              />
-              <button disabled={chatLoading || !chatInput.trim() || genActive} className="relative rounded-lg bg-blue-600 text-white px-3 py-2 text-sm font-medium disabled:bg-slate-400 disabled:cursor-not-allowed">
-                {chatLoading && <span className="absolute -left-6 top-1/2 -translate-y-1/2 h-4 w-4 rounded-full border-2 border-white/60 border-t-transparent animate-spin" aria-hidden />}
-                <span>{chatLoading ? '...' : 'Kirim'}</span>
-              </button>
-            </form>
+            {/* Advanced context toggle removed */}
+            <OwiChat
+              messages={chatMessages}
+              input={chatInput}
+              onInputChange={setChatInput}
+              onSend={async (text) => handleChatSubmit({ preventDefault: () => {} } as any, text)}
+              disabled={genActive}
+              loading={chatLoading}
+              maxLength={500}
+              onTooLong={(len, max) => {
+                try { show({ type: 'error', title: 'Pesan Terlalu Panjang', message: `Panjang ${len} melebihi batas ${max} karakter.` }); } catch {}
+              }}
+            />
           </>
         )}
       </div>
