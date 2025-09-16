@@ -44,14 +44,16 @@ function InfoRow({ label, value, actionLabel, onAction }: { label: string; value
 
 export default function ProfilePage() {
   const { data: session, status } = useSession();
-  // Initialize hooks first to satisfy rules-of-hooks
+  // Derive a stable user snapshot (may be undefined initially)
   const user = session?.user as any;
-  const [displayName, setDisplayName] = useState(user?.name || "");
+
+  // Primary profile state (must be declared unconditionally before any early returns)
+  const [displayName, setDisplayName] = useState("");
   const [editNameMode, setEditNameMode] = useState(false);
-  const [pendingName, setPendingName] = useState(displayName);
+  const [pendingName, setPendingName] = useState("");
   const [savingName, setSavingName] = useState(false);
   const [nameError, setNameError] = useState<string | null>(null);
-  const [avatarUrl, setAvatarUrl] = useState(user?.image || "");
+  const [avatarUrl, setAvatarUrl] = useState("");
   const [isOAuth, setIsOAuth] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
@@ -59,6 +61,23 @@ export default function ProfilePage() {
   const [fileName, setFileName] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isDark, setIsDark] = useState<boolean>(false);
+
+  // Stats & activity state (placed before conditional returns)
+  const [stats, setStats] = useState<{ created: number; published: number; inProgress: number; minutesLearned: number } | null>({ created: 0, published: 0, inProgress: 0, minutesLearned: 0 });
+  const [loadingStats, setLoadingStats] = useState(true);
+  const [statsError, setStatsError] = useState<string | null>(null);
+  const [activity, setActivity] = useState<Array<{ id: string; type: 'created' | 'published'; title: string; at: string; percent?: number }>>([]);
+  const [loadingActivity, setLoadingActivity] = useState(true);
+  const [activityError, setActivityError] = useState<string | null>(null);
+
+  // On initial session load sync initial user-dependent state exactly once
+  useEffect(() => {
+    if (user) {
+      setDisplayName(user.name || "");
+      setPendingName(user.name || "");
+      setAvatarUrl(user.image || "");
+    }
+  }, [user?.id]);
 
   useEffect(() => {
     fetch('/api/user/accounts')
@@ -68,7 +87,7 @@ export default function ProfilePage() {
     try {
       const el = document.documentElement;
       setIsDark(el.classList.contains('dark'));
-    } catch {}
+    } catch {/* noop */}
   }, []);
 
   const toggleTheme = () => {
@@ -78,28 +97,7 @@ export default function ProfilePage() {
     try { localStorage.setItem('theme', next ? 'dark' : 'light'); } catch {}
   };
 
-  if (status === "loading") {
-    return <div className="flex h-full items-center justify-center">Memuat profil…</div>;
-  }
-
-  if (!session) {
-    return (
-      <div className="h-full flex items-center justify-center p-6">
-        <div className="max-w-md w-full bg-white border border-slate-200 rounded-2xl p-6 text-center">
-          <h1 className="text-xl font-semibold text-slate-900">Profil</h1>
-          <p className="mt-2 text-slate-600">Anda belum masuk.</p>
-          <Link href="/login?callbackUrl=/dashboard/profile" className="inline-flex mt-4 rounded-lg bg-blue-600 px-4 py-2 text-white font-semibold hover:bg-blue-700">Masuk</Link>
-        </div>
-      </div>
-    );
-  }
-
-  const [stats, setStats] = useState<{ created: number; published: number; inProgress: number; minutesLearned: number } | null>({ created: 0, published: 0, inProgress: 0, minutesLearned: 0 });
-  const [loadingStats, setLoadingStats] = useState(true);
-  const [statsError, setStatsError] = useState<string | null>(null);
-  const [activity, setActivity] = useState<Array<{ id: string; type: 'created' | 'published'; title: string; at: string; percent?: number }>>([]);
-  const [loadingActivity, setLoadingActivity] = useState(true);
-  const [activityError, setActivityError] = useState<string | null>(null);
+  // Fetch stats
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -122,6 +120,7 @@ export default function ProfilePage() {
     return () => { cancelled = true; };
   }, []);
 
+  // Fetch recent activity
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -142,6 +141,23 @@ export default function ProfilePage() {
     })();
     return () => { cancelled = true; };
   }, []);
+
+  // Early UI branches (after all hooks declared including data loads)
+  if (status === "loading") {
+    return <div className="flex h-full items-center justify-center">Memuat profil…</div>;
+  }
+
+  if (!session) {
+    return (
+      <div className="h-full flex items-center justify-center p-6">
+        <div className="max-w-md w-full bg-white border border-slate-200 rounded-2xl p-6 text-center">
+          <h1 className="text-xl font-semibold text-slate-900">Profil</h1>
+          <p className="mt-2 text-slate-600">Anda belum masuk.</p>
+          <Link href="/login?callbackUrl=/dashboard/profile" className="inline-flex mt-4 rounded-lg bg-blue-600 px-4 py-2 text-white font-semibold hover:bg-blue-700">Masuk</Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="h-full overflow-y-auto p-4 sm:p-6 flex justify-center">
@@ -215,14 +231,14 @@ export default function ProfilePage() {
         {/* Stats */}
         <section className="mt-6" aria-labelledby="profile-stats-heading">
           <h2 id="profile-stats-heading" className="sr-only">Statistik Akun</h2>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {statsError && (
               <div className="text-sm text-red-500 mb-2">{statsError}</div>
             )}
             <StatCard icon={BookOpen} label="Roadmap Dibuat" value={loadingStats ? '…' : stats?.created ?? 0} hint="Total roadmap tersimpan." />
             <StatCard icon={CheckCircle2} label="Dipublikasikan" value={loadingStats ? '…' : stats?.published ?? 0} hint="Roadmap publik Anda." />
             <StatCard icon={Clock} label="Sedang Berjalan" value={loadingStats ? '…' : stats?.inProgress ?? 0} hint="Progres 1–99%." />
-            <StatCard icon={Compass} label="Menit Belajar" value={loadingStats ? '…' : stats?.minutesLearned ?? 0} hint="Estimasi akumulasi (placeholder)." />
+            {/* Removed Menit Belajar stat per request */}
           </div>
         </section>
 

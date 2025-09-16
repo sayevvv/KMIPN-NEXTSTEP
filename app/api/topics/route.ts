@@ -1,8 +1,8 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { seedTopics } from '@/lib/topics/seed';
 
-export async function GET(_req: NextRequest) {
+export async function GET() {
   // Prefer DB topics; fall back to empty list if table missing
   try {
     let rows = await (prisma as any).topic.findMany({ orderBy: [{ name: 'asc' }] });
@@ -12,7 +12,7 @@ export async function GET(_req: NextRequest) {
       rows = await (prisma as any).topic.findMany({ orderBy: [{ name: 'asc' }] });
     }
     return NextResponse.json({ topics: rows.map((t: any) => ({ id: t.id, slug: t.slug, name: t.name })) });
-  } catch (e) {
+  } catch {
     return NextResponse.json({ topics: [] });
   }
 }

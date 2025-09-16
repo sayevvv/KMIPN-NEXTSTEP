@@ -6,7 +6,7 @@ import { assertSameOrigin } from '@/lib/security';
 
 // POST /api/user/update { name: string }
 export async function POST(req: Request) {
-  try { assertSameOrigin(req as any); } catch (e: any) { return NextResponse.json({ error: 'Forbidden' }, { status: 403 }); }
+  try { assertSameOrigin(req as any); } catch { return NextResponse.json({ error: 'Forbidden' }, { status: 403 }); }
   const session = await getServerSession(authOptions);
   const userId = (session as any)?.user?.id as string | undefined;
   if (!userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -22,9 +22,20 @@ export async function POST(req: Request) {
     const existing = await prisma.user.findUnique({ where: { id: userId }, select: { name: true } });
     if (!existing) return NextResponse.json({ error: 'User tidak ditemukan' }, { status: 404 });
     if (existing.name === name) return NextResponse.json({ ok: true, unchanged: true });
-    await prisma.user.update({ where: { id: userId }, data: { name } });
+
+    // Rate limit: max 5 changes per rolling hour
+    const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000);
+    const count = await (prisma as any).userNameChange.count({ where: { userId, createdAt: { gte: oneHourAgo } } });
+    if (count >= 5) {
+      return NextResponse.json({ error: 'Terlalu sering mengubah nama. Coba lagi nanti.' }, { status: 429 });
+    }
+
+  await prisma.$transaction(async (trx) => {
+      await trx.user.update({ where: { id: userId }, data: { name } });
+      await (trx as any).userNameChange.create({ data: { userId, before: existing.name, after: name } });
+    });
     return NextResponse.json({ ok: true, name });
-  } catch (e) {
+  } catch {
     return NextResponse.json({ error: 'Gagal update user' }, { status: 500 });
   }
 }

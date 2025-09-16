@@ -12,7 +12,7 @@ type Question = {
   answer: number; // index of correct answer
 };
 
-export default function QuizClient({ roadmapId, milestoneIndex, topic, nextHref, nextTopic }: { roadmapId: string; milestoneIndex: number; topic: string; nextHref?: string; nextTopic?: string }) {
+export default function QuizClient({ roadmapId, milestoneIndex, topic: _topic, nextHref, nextTopic }: { roadmapId: string; milestoneIndex: number; topic: string; nextHref?: string; nextTopic?: string }) {
   const [loading, setLoading] = React.useState(true);
   const [questions, setQuestions] = React.useState<Question[]>([]);
   const [pairs, setPairs] = React.useState<Record<string, string> | null>(null);

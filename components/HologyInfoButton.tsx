@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useRef, useState, useEffect, useRef as useReactRef } from "react";
+import { Fragment, useRef, useState, useEffect } from "react";
 import { Space_Grotesk } from "next/font/google";
 import { Dialog, Transition } from "@headlessui/react";
 import Image from "next/image";
@@ -51,7 +51,8 @@ export default function HologyInfoButton() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex items-center gap-2 rounded-xl border border-blue-200/70 bg-white/70 px-6 py-3 text-sm font-semibold text-slate-700 shadow-sm backdrop-blur hover:bg-white/90 hover:border-blue-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:border-white/10 dark:bg-white/[0.07] dark:text-white dark:hover:bg-white/10 dark:focus:ring-offset-0"
+        className="inline-flex items-center gap-2 rounded-xl border border-blue-200/70 bg-white/70 px-6 py-3 text-sm font-semibold text-slate-700 shadow-sm backdrop-blur hover:bg-white/90 hover:border-blue-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2
+        dark:bg-transparent dark:border-sky-600/60 dark:text-sky-300 dark:hover:bg-sky-600/10 dark:hover:border-sky-500 dark:focus:ring-sky-500 dark:focus:ring-offset-0"
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls="hology-info-modal"

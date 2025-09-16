@@ -1,8 +1,5 @@
 "use client";
 import React, { useEffect, useState, useCallback } from 'react';
-import Link from 'next/link';
-import ReaderHeroImageServer from '@/components/ReaderHeroImageServer';
-import PrefetchImage from '@/components/PrefetchImage';
 import dynamic from 'next/dynamic';
 // Lazy load flashcards to avoid blocking initial material paint
 const FlashcardsInline = dynamic(() => import('@/components/FlashcardsInline'), {
@@ -15,7 +12,7 @@ const FlashcardsInline = dynamic(() => import('@/components/FlashcardsInline'), 
     </div>
   )
 });
-import NextMaterialLink from '@/components/NextMaterialLink';
+// Removed NextMaterialLink navigation (simplified return link only)
 
 interface MaterialNode {
   milestoneIndex: number;
@@ -31,14 +28,10 @@ interface IncrementalMaterialProps {
   m: number;
   s: number;
   initialMaterial: MaterialNode | null;
-  expectedSubs: number; // expected subbab count in this milestone
-  byMilestone: any[][]; // existing materials matrix snapshot
-  quizPassed: boolean;
-  hasNextMilestone: boolean;
-  milestoneTopic: string;
+  // Note: navigation/link logic for next material or quiz is now handled by parent.
 }
 
-export default function IncrementalMaterial({ roadmapId, m, s, initialMaterial, expectedSubs, byMilestone, quizPassed, hasNextMilestone, milestoneTopic }: IncrementalMaterialProps) {
+export default function IncrementalMaterial({ roadmapId, m, s, initialMaterial }: IncrementalMaterialProps) {
   const [material, setMaterial] = useState<MaterialNode | null>(initialMaterial);
   const [loading, setLoading] = useState(!initialMaterial);
   const [error, setError] = useState<string | null>(null);
@@ -173,24 +166,11 @@ export default function IncrementalMaterial({ roadmapId, m, s, initialMaterial, 
     return <div className="text-sm text-slate-500">Materi belum tersedia.</div>;
   }
 
-  const thisMilestoneMaterials = Array.isArray(byMilestone?.[m]) ? byMilestone[m] : [];
-  const totalCurrentMilestone = thisMilestoneMaterials.length;
-  const hasNextInSame = totalCurrentMilestone > 0 && !!thisMilestoneMaterials[s + 1];
-  const isLastInMilestone = totalCurrentMilestone > 0 && !hasNextInSame;
-  const next = (() => {
-    if (!thisMilestoneMaterials?.length) return null;
-    let nm = m, ns = s + 1;
-    if (!thisMilestoneMaterials[ns]) {
-      nm = m + 1; ns = 0;
-      // we only know existence from original snapshot; navigation will refetch
-      if (!byMilestone[nm] || !byMilestone[nm][ns]) return null;
-    }
-    return { m: nm, s: ns };
-  })();
+  // Navigation state (next material / quiz) removed; parent component manages broader flow now.
 
   return (
     <article className="mb-10" key={`${roadmapId}-${m}-${s}`}>
-      <ReaderHeroImageServer seed={`${roadmapId}-${m}-${s}`} />
+  {/* Hero image removed (previously ReaderHeroImageServer) */}
       <h2 className="mt-6 text-lg font-bold text-slate-900">{material.title}</h2>
       <div className="mt-2 whitespace-pre-wrap text-slate-700 leading-7">{material.body}</div>
       {Array.isArray(material.points) && material.points.length ? (
@@ -228,46 +208,9 @@ export default function IncrementalMaterial({ roadmapId, m, s, initialMaterial, 
       <FlashcardsInline initialCtx={{ title: material?.title || '', body: material?.body || '', points: Array.isArray(material?.points) ? material.points : [], roadmapId, m, s }} />
       <div className="mt-10 flex items-center justify-between">
         <span />
-        {(() => {
-          if (!isLastInMilestone && hasNextInSame) {
-            return (
-              <NextMaterialLink
-                href={`/dashboard/roadmaps/${roadmapId}/read?m=${m}&s=${s + 1}`}
-                roadmapId={roadmapId}
-                m={m}
-                s={s}
-                className="inline-flex items-center gap-2 text-blue-700 font-semibold"
-              >Materi Selanjutnya →</NextMaterialLink>
-            );
-          }
-          if (isLastInMilestone && !quizPassed) {
-            return (
-              <NextMaterialLink
-                href={`/dashboard/roadmaps/${roadmapId}/quiz?m=${m}`}
-                roadmapId={roadmapId}
-                m={m}
-                s={s}
-                className="inline-flex items-center gap-2 text-blue-700 font-semibold"
-              >Lanjut ke Kuis →</NextMaterialLink>
-            );
-          }
-            if (isLastInMilestone && quizPassed && hasNextMilestone) {
-            return (
-              <NextMaterialLink
-                href={`/dashboard/roadmaps/${roadmapId}/read?m=${m + 1}&s=0`}
-                roadmapId={roadmapId}
-                m={m}
-                s={s}
-                className="inline-flex items-center gap-2 text-blue-700 font-semibold"
-              >Lanjut ke Tahap Berikutnya →</NextMaterialLink>
-            );
-          }
-          return (
-            <Link href={`/dashboard/roadmaps/${roadmapId}`} className="inline-flex items-center gap-2 text-slate-700 font-semibold">
-              Kembali ke Roadmap
-            </Link>
-          );
-        })()}
+        <a href={`/dashboard/roadmaps/${roadmapId}`} className="inline-flex items-center gap-2 text-slate-700 font-semibold">
+          Kembali ke Roadmap
+        </a>
       </div>
   {/* Background generation notice removed */}
     </article>

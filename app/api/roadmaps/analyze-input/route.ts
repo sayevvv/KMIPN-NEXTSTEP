@@ -152,7 +152,7 @@ Input Mentah: {text}
     let result: any = null;
     try {
       result = await chain.invoke({ mode: mode || '-', level: level || '-', goal: goal || '-', details: (details || '').toString().slice(0, 400), text });
-    } catch (modelErr) {
+  } catch {
       // Fallback: optimistik valid bila model gagal (kecuali input benar-benar kosong sudah difilter sebelumnya)
       result = { status: 'valid', reason: 'Model tidak tersedia, melanjutkan secara default.', suggestion: 'Lanjutkan. Jika hasil tidak sesuai, perbaiki deskripsi dan ulangi.', cleaned_topic: text.slice(0,180) };
     }

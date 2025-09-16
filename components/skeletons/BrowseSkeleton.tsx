@@ -1,7 +1,7 @@
 // components/skeletons/BrowseSkeleton.tsx
 "use client";
 import React from 'react';
-import { Skeleton, SkeletonGrid } from '@/components/ui/Skeleton';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 export function BrowseGridSkeleton({ count = 12 }: { count?: number }) {
   return (

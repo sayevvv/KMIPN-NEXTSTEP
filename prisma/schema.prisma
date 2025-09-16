@@ -1,35 +1,26 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
-
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
   provider = "postgresql"
-  // Use an environment variable for the database connection string
   url      = env("DATABASE_URL")
 }
 
-// Model untuk Autentikasi (wajib untuk NextAuth.js)
 model Account {
   id                String  @id @default(cuid())
   userId            String
   type              String
   provider          String
   providerAccountId String
-  refresh_token     String? @db.Text
-  access_token      String? @db.Text
+  refresh_token     String?
+  access_token      String?
   expires_at        Int?
   token_type        String?
   scope             String?
-  id_token          String? @db.Text
+  id_token          String?
   session_state     String?
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([provider, providerAccountId])
 }
@@ -48,11 +39,11 @@ model User {
   email         String?   @unique
   emailVerified DateTime?
   image         String?
-  passwordHash  String? // For email/password login (hashed with argon2)
-  accounts      Account[]
-  sessions      Session[]
-  roadmaps      Roadmap[] // Relasi ke Roadmap
+  passwordHash  String?
   role          Role      @default(USER)
+  accounts      Account[]
+  roadmaps      Roadmap[]
+  sessions      Session[]
 }
 
 model VerificationToken {
@@ -63,52 +54,36 @@ model VerificationToken {
   @@unique([identifier, token])
 }
 
-// Model untuk menyimpan data Roadmap kita
 model Roadmap {
-  id        String   @id @default(cuid())
-  title     String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  // Menyimpan seluruh output AI sebagai JSON
+  id          String           @id @default(cuid())
+  title       String
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
   content     Json
   contentHash String?
-
-  userId String
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  // Publikasi
-  published   Boolean   @default(false)
-  slug        String?   @unique
+  userId      String
+  published   Boolean          @default(false)
+  slug        String?          @unique
   publishedAt DateTime?
-  verified    Boolean   @default(false)
-
-  progress RoadmapProgress?
-
-  // Jika roadmap ini hasil fork dari roadmap lain, simpan id sumbernya
-  sourceId String?
+  verified    Boolean          @default(false)
+  sourceId    String?
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  progress    RoadmapProgress?
 
   @@unique([userId, sourceId])
   @@index([userId, contentHash, title])
 }
 
-enum Role {
-  USER
-  ADMIN
-}
-
 model RoadmapProgress {
   id             String   @id @default(cuid())
   roadmapId      String   @unique
-  roadmap        Roadmap  @relation(fields: [roadmapId], references: [id], onDelete: Cascade)
-  // Simpan daftar task yang sudah selesai dalam bentuk array indeks: { "m-<i>-t-<j>": true }
   completedTasks Json     @default("{}")
   percent        Float    @default(0)
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
+  roadmap        Roadmap  @relation(fields: [roadmapId], references: [id], onDelete: Cascade)
 }
 
-// Community ratings (1..5) with optional short review
 model RoadmapRating {
   id        String   @id @default(cuid())
   roadmapId String
@@ -124,7 +99,6 @@ model RoadmapRating {
   @@index([userId])
 }
 
-// Denormalized aggregates for fast display
 model RoadmapAggregates {
   roadmapId     String   @id
   versionId     String?
@@ -142,7 +116,6 @@ model RoadmapAggregates {
   updatedAt     DateTime @updatedAt
 }
 
-// Unique saves per user (treat as intent to download)
 model RoadmapSave {
   id        String   @id @default(cuid())
   roadmapId String
@@ -154,7 +127,6 @@ model RoadmapSave {
   @@index([userId])
 }
 
-// Optional daily metrics for trends
 model RoadmapMetricsDaily {
   id            String   @id @default(cuid())
   roadmapId     String
@@ -169,7 +141,6 @@ model RoadmapMetricsDaily {
   @@index([roadmapId])
 }
 
-// High-level controlled taxonomy of topics
 model Topic {
   id           String         @id @default(cuid())
   slug         String         @unique
@@ -183,19 +154,23 @@ model Topic {
   @@index([parentId])
 }
 
-// Assigned topics for a roadmap (multi-label, one primary recommended)
 model RoadmapTopic {
   id         String   @id @default(cuid())
   roadmapId  String
   versionId  String?
   topicId    String
-  topic      Topic    @relation(fields: [topicId], references: [id])
   confidence Float    @default(0)
   isPrimary  Boolean  @default(false)
-  source     String   @default("ai") // ai|author|admin
+  source     String   @default("ai")
   createdAt  DateTime @default(now())
+  topic      Topic    @relation(fields: [topicId], references: [id])
 
   @@unique([roadmapId, versionId, topicId])
   @@index([roadmapId])
   @@index([topicId])
+}
+
+enum Role {
+  USER
+  ADMIN
 }

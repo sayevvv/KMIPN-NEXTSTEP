@@ -12,7 +12,7 @@ import RoadmapPlaceholder from "@/components/RoadmapPlaceholder"; // Impor kompo
 import { Transition } from "@headlessui/react";
 import { useSession } from "next-auth/react";
 import { cn } from '@/lib/utils';
-import { GitBranch, LayoutList, BookOpen, Hammer, Dumbbell, FilePlus2 } from 'lucide-react';
+import { GitBranch, LayoutList, FilePlus2 } from 'lucide-react'; // removed unused BookOpen, Hammer, Dumbbell
 
 // --- Skema Zod ---
 const roadmapSchema = z.object({

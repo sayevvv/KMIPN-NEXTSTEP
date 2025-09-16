@@ -69,7 +69,7 @@ export default function DashboardSidebar() {
   const { data: session } = useSession();
   const pathname = usePathname();
   const [expanded, setExpanded] = useState(false);
-  const [isDark, setIsDark] = useState<boolean>(false);
+  // Removed unused isDark tracking
   const [gateOpen, setGateOpen] = useState<null | string>(null);
 
   // Load persisted state and set sensible default based on viewport
@@ -84,12 +84,7 @@ export default function DashboardSidebar() {
     } catch {}
     // observe theme changes
     try {
-      const el = document.documentElement;
-      const update = () => setIsDark(el.classList.contains('dark'));
-      update();
-      const mo = new MutationObserver(update);
-      mo.observe(el, { attributes: true, attributeFilter: ['class'] });
-      return () => mo.disconnect();
+  // Removed theme observer (no longer needed here)
     } catch {}
   }, []);
 

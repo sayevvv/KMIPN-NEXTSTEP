@@ -42,7 +42,7 @@ export async function POST(req: NextRequest) {
     ];
 
     return NextResponse.json({ resources: items.slice(0, 5) });
-  } catch (e) {
+  } catch {
     return NextResponse.json({ error: 'Failed to get resources' }, { status: 500 });
   }
 }

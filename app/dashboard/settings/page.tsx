@@ -4,30 +4,45 @@
 import { useSession } from "next-auth/react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowLeft, Save, Shield, Trash2 } from "lucide-react";
+import { ArrowLeft, Trash2, X } from "lucide-react"; // removed unused Shield
 
 export default function SettingsPage() {
   const { status, data: session } = useSession();
-  const user = session?.user as any;
-  const [isDark, setIsDark] = useState(false);
-  const [displayName, setDisplayName] = useState(user?.name || '');
-  const [pendingName, setPendingName] = useState(displayName);
-  const [savingName, setSavingName] = useState(false);
-  const [nameError, setNameError] = useState<string | null>(null);
+  const [isDark, setIsDark] = useState(false); // track theme state only
   const [themePref, setThemePref] = useState<'light' | 'dark' | 'system'>('light');
   const [notifEmail, setNotifEmail] = useState(true);
   const [notifProduct, setNotifProduct] = useState(false);
   const [notifTips, setNotifTips] = useState(true);
+  const [locale, setLocale] = useState<'en' | 'id'>('en');
+  const [loadingPrefs, setLoadingPrefs] = useState(true);
+  const [savingPrefs, setSavingPrefs] = useState(false);
+  const [autoSavePending, setAutoSavePending] = useState(false);
+  const [prefsError, setPrefsError] = useState<string | null>(null);
+
+  // Removed sessions management state per updated requirements
+
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [deleteInput, setDeleteInput] = useState("");
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [deleteSuccess, setDeleteSuccess] = useState(false);
 
   useEffect(() => {
     const el = document.documentElement;
     const dark = el.classList.contains('dark');
     setIsDark(dark);
+    let media: MediaQueryList | null = null;
     try {
       const stored = localStorage.getItem('theme');
       if (stored === 'dark' || stored === 'light') setThemePref(stored);
       else setThemePref('system');
+      if (stored === 'system' || !stored) {
+        media = window.matchMedia('(prefers-color-scheme: dark)');
+        const listener = (e: MediaQueryListEvent) => { if (themePref === 'system') applyTheme(e.matches ? 'dark' : 'light'); };
+        media.addEventListener('change', listener);
+      }
     } catch {}
+    return () => { media?.removeEventListener('change', () => {}); };
   }, []);
 
   const applyTheme = (mode: 'light' | 'dark') => {
@@ -47,28 +62,69 @@ export default function SettingsPage() {
     }
   };
 
-  const submitName = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (savingName) return;
-    const trimmed = pendingName.trim();
-    if (!trimmed) { setNameError('Nama wajib diisi'); return; }
-    if (trimmed.length > 100) { setNameError('Maks 100 karakter'); return; }
-    if (trimmed === displayName) return;
-    setSavingName(true);
-    setNameError(null);
-    const prev = displayName;
-    setDisplayName(trimmed);
+  // Load preferences
+  useEffect(() => {
+    if (!session) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        setLoadingPrefs(true);
+        const res = await fetch('/api/user/preferences', { cache: 'no-store' });
+        if (!res.ok) throw new Error('' + res.status);
+        const data = await res.json();
+        if (cancelled) return;
+        const prefs = data.preferences || {};
+        if (prefs.themeMode) setThemePref(prefs.themeMode);
+        if (prefs.notifications) {
+          setNotifEmail(!!prefs.notifications.email);
+          setNotifProduct(!!prefs.notifications.product);
+          setNotifTips(!!prefs.notifications.tips);
+        }
+        if (prefs.locale === 'en' || prefs.locale === 'id') setLocale(prefs.locale);
+      } catch (e) {
+        if (!cancelled) setPrefsError('Gagal memuat preferensi');
+      } finally { if (!cancelled) setLoadingPrefs(false); }
+    })();
+    return () => { cancelled = true; };
+  }, [session]);
+
+  const persistPreferences = async () => {
+    setSavingPrefs(true); setPrefsError(null); setAutoSavePending(false);
     try {
-      const res = await fetch('/api/user/update', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: trimmed }) });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data?.error || 'Gagal menyimpan');
-      }
-    } catch (err: any) {
-      setDisplayName(prev);
-      setNameError(err.message);
-    } finally { setSavingName(false); }
+      const body = { themeMode: themePref, notifications: { email: notifEmail, product: notifProduct, tips: notifTips }, locale };
+      const res = await fetch('/api/user/preferences', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      if (!res.ok) throw new Error('Fail');
+    } catch (e) { setPrefsError('Gagal menyimpan'); } finally { setSavingPrefs(false); }
   };
+
+  // Debounced autosave
+  useEffect(() => {
+    if (loadingPrefs) return; // avoid saving initial load
+    setAutoSavePending(true);
+    const t = setTimeout(() => { persistPreferences(); }, 600);
+    return () => clearTimeout(t);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [themePref, notifEmail, notifProduct, notifTips, locale]);
+
+  // Removed sessions fetch & revoke logic
+
+  const submitDelete = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (deleting) return;
+    if (deleteInput !== 'DELETE') { setDeleteError('Ketik DELETE untuk konfirmasi'); return; }
+    setDeleting(true); setDeleteError(null);
+    try {
+      const res = await fetch('/api/user/delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ confirm: 'DELETE' }) });
+      if (!res.ok) {
+        const data = await res.json().catch(()=>({}));
+        throw new Error(data?.error || 'Gagal menghapus');
+      }
+      setDeleteSuccess(true);
+      // Optionally redirect can be triggered client-side after short delay
+    } catch (e:any) { setDeleteError(e.message); } finally { setDeleting(false); }
+  };
+
+  // Removed display name editing logic per new requirements
 
   if (status === 'loading') {
     return <div className="flex h-full items-center justify-center">Memuat pengaturan…</div>;
@@ -96,47 +152,13 @@ export default function SettingsPage() {
           <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Settings</h1>
         </div>
 
-        {/* Account & Profile */}
-        <section aria-labelledby="account-heading" className="mt-6 bg-white dark:bg-[#0f0f0f] border border-slate-200 dark:border-slate-800 rounded-2xl p-6">
-          <div className="flex items-start justify-between flex-wrap gap-4">
-            <div>
-              <h2 id="account-heading" className="text-lg font-semibold text-slate-900 dark:text-white">Akun & Profil</h2>
-              <p className="mt-1 text-sm text-slate-600 dark:text-neutral-400">Kelola informasi dasar akun Anda.</p>
-            </div>
-            <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 dark:bg-[#1a1a1a] px-2 py-1 text-[11px] font-medium text-slate-600 dark:text-neutral-300">Terbaru</span>
-          </div>
-          <form onSubmit={submitName} className="mt-6 space-y-6 max-w-lg">
-            <div>
-              <label htmlFor="displayName" className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Nama Tampilan</label>
-              <input
-                id="displayName"
-                name="displayName"
-                value={pendingName}
-                onChange={(e) => setPendingName(e.target.value)}
-                maxLength={120}
-                className="mt-1 h-11 w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#121212] px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                placeholder="Nama tampilan publik"
-              />
-              {nameError && <div className="mt-1 text-xs text-red-500">{nameError}</div>}
-              <p className="mt-1 text-[11px] text-slate-400 dark:text-neutral-500">Akan terlihat di roadmap publik Anda.</p>
-            </div>
-            <div>
-              <label className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Email</label>
-              <div className="mt-1 h-11 w-full rounded-md border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#1a1a1a] px-3 flex items-center text-sm text-slate-600 dark:text-neutral-300">{user?.email || '-'}</div>
-              <p className="mt-1 text-[11px] text-slate-400 dark:text-neutral-500">Tidak dapat diubah saat ini.</p>
-            </div>
-            <div className="flex gap-3">
-              <button type="submit" disabled={savingName || pendingName.trim() === displayName} className="inline-flex items-center gap-2 rounded-md bg-blue-600 hover:bg-blue-700 text-white h-11 px-5 text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed">
-                <Save className="h-4 w-4" /> Simpan Perubahan
-              </button>
-              <button type="button" disabled={savingName || pendingName === displayName} onClick={() => { setPendingName(displayName); setNameError(null); }} className="h-11 px-5 rounded-md border border-slate-300 dark:border-slate-600 text-sm font-medium text-slate-700 dark:text-neutral-200 hover:bg-slate-50 dark:hover:bg-[#1d1d1d] disabled:opacity-40">Reset</button>
-            </div>
-          </form>
-        </section>
+        {/* Account & Profile section removed as per updated requirements */}
 
         {/* Preferences */}
         <section aria-labelledby="prefs-heading" className="mt-6 bg-white dark:bg-[#0f0f0f] border border-slate-200 dark:border-slate-800 rounded-2xl p-6">
           <h2 id="prefs-heading" className="text-lg font-semibold text-slate-900 dark:text-white">Preferensi</h2>
+          {prefsError && <div className="mt-2 text-xs text-red-500">{prefsError}</div>}
+          <div className="mt-2 text-[11px] text-slate-500 dark:text-neutral-500">Perubahan tersimpan otomatis {savingPrefs ? '· Menyimpan…' : autoSavePending ? '· Menunggu…' : '· Tersimpan'}.</div>
           <div className="mt-5 grid gap-8 md:grid-cols-2">
             <div>
               <h3 className="text-sm font-semibold text-slate-800 dark:text-neutral-200">Tema</h3>
@@ -148,17 +170,25 @@ export default function SettingsPage() {
               </div>
             </div>
             <div>
-              <h3 className="text-sm font-semibold text-slate-800 dark:text-neutral-200">Bahasa (Coming Soon)</h3>
-              <p className="mt-1 text-xs text-slate-500 dark:text-neutral-500">Aplikasi akan mendukung multi-bahasa.</p>
-              <div className="mt-2 h-10 w-40 rounded-md border border-dashed border-slate-300 dark:border-slate-700 flex items-center justify-center text-[11px] text-slate-500 dark:text-neutral-500">Placeholder</div>
+              <h3 className="text-sm font-semibold text-slate-800 dark:text-neutral-200">Bahasa</h3>
+              <p className="mt-1 text-xs text-slate-500 dark:text-neutral-500">Pilih bahasa antarmuka.</p>
+              <select
+                value={locale}
+                onChange={(e) => setLocale(e.target.value as 'en' | 'id')}
+                className="mt-2 h-10 w-40 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#121212] px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                <option value="en">English</option>
+                <option value="id">Bahasa Indonesia</option>
+              </select>
             </div>
           </div>
+          {/* Manual save buttons removed */}
         </section>
 
         {/* Notifications */}
         <section aria-labelledby="notif-heading" className="mt-6 bg-white dark:bg-[#0f0f0f] border border-slate-200 dark:border-slate-800 rounded-2xl p-6">
           <h2 id="notif-heading" className="text-lg font-semibold text-slate-900 dark:text-white">Notifikasi</h2>
-          <p className="mt-1 text-sm text-slate-600 dark:text-neutral-400">Preferensi disimpan lokal (sementara).</p>
+          <p className="mt-1 text-sm text-slate-600 dark:text-neutral-400">Kelola preferensi email & tips.</p>
             <div className="mt-5 space-y-5 max-w-lg">
               <ToggleRow label="Email Update" desc="Terima ringkasan perkembangan." value={notifEmail} onChange={setNotifEmail} />
               <ToggleRow label="Produk & Fitur" desc="Info fitur baru & perbaikan." value={notifProduct} onChange={setNotifProduct} />
@@ -166,25 +196,7 @@ export default function SettingsPage() {
             </div>
         </section>
 
-        {/* Security */}
-        <section aria-labelledby="security-heading" className="mt-6 bg-white dark:bg-[#0f0f0f] border border-slate-200 dark:border-slate-800 rounded-2xl p-6">
-          <h2 id="security-heading" className="text-lg font-semibold text-slate-900 dark:text-white flex items-center gap-2"><Shield className="h-5 w-5 text-blue-600" /> Keamanan & Privasi</h2>
-          <div className="mt-4 grid gap-8 md:grid-cols-2">
-            <div>
-              <h3 className="text-sm font-semibold text-slate-800 dark:text-neutral-200">Praktik Baik</h3>
-              <ul className="mt-3 space-y-2 text-xs text-slate-600 dark:text-neutral-400 list-disc pl-4">
-                <li>Gunakan kata sandi unik & kuat.</li>
-                <li>Keluar dari perangkat publik.</li>
-                <li>Hindari membagikan token sesi.</li>
-              </ul>
-            </div>
-            <div>
-              <h3 className="text-sm font-semibold text-slate-800 dark:text-neutral-200">Sesi Aktif (Coming Soon)</h3>
-              <p className="mt-1 text-xs text-slate-500 dark:text-neutral-500">Akan menampilkan daftar perangkat & opsi revoke.</p>
-              <div className="mt-3 rounded-md border border-dashed border-slate-300 dark:border-slate-700 p-4 text-[11px] text-slate-500 dark:text-neutral-500">Placeholder sesi.</div>
-            </div>
-          </div>
-        </section>
+        {/* Security section sessions removed per updated requirements */}
 
         {/* Danger Zone */}
         <section aria-labelledby="danger-heading" className="mt-6 bg-white dark:bg-[#0f0f0f] border border-red-300 dark:border-red-700/60 rounded-2xl p-6">
@@ -193,15 +205,39 @@ export default function SettingsPage() {
           <div className="mt-5 flex flex-col gap-4 max-w-xl">
             <div className="flex items-start justify-between gap-4 p-4 rounded-lg border border-slate-200 dark:border-slate-700">
               <div>
-                <div className="text-sm font-semibold text-slate-800 dark:text-neutral-200">Hapus Akun (Coming Soon)</div>
-                <div className="mt-1 text-xs text-slate-500 dark:text-neutral-500">Akan menghapus semua roadmap & data profil secara permanen.</div>
+                <div className="text-sm font-semibold text-slate-800 dark:text-neutral-200">Hapus Akun</div>
+                <div className="mt-1 text-xs text-slate-500 dark:text-neutral-500">Menghapus semua roadmap & data. Tidak dapat dibatalkan.</div>
               </div>
-              <button disabled className="inline-flex items-center gap-1 rounded-md bg-red-600/60 text-white h-9 px-3 text-xs font-medium cursor-not-allowed">
+              <button onClick={() => { setDeleteConfirmOpen(true); setDeleteError(null); setDeleteInput(''); }} className="inline-flex items-center gap-1 rounded-md bg-red-600 text-white h-9 px-3 text-xs font-medium hover:bg-red-700">
                 <Trash2 className="h-4 w-4" /> Hapus
               </button>
             </div>
           </div>
         </section>
+
+        {deleteConfirmOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center">
+            <div className="absolute inset-0 bg-black/50" onClick={() => !deleting && setDeleteConfirmOpen(false)} />
+            <div className="relative z-10 w-full max-w-md rounded-2xl bg-white dark:bg-[#1a1a1a] p-6 shadow-xl">
+              <div className="flex items-start justify-between gap-4">
+                <h3 className="text-lg font-semibold text-red-600">Konfirmasi Hapus Akun</h3>
+                <button onClick={() => !deleting && setDeleteConfirmOpen(false)} className="h-8 w-8 inline-flex items-center justify-center rounded-full hover:bg-slate-100 dark:hover:bg-[#222]" aria-label="Tutup">
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <p className="mt-3 text-sm text-slate-600 dark:text-neutral-300">Tindakan ini permanen. Ketik <span className="font-mono bg-slate-100 dark:bg-[#222] px-1.5 py-0.5 rounded">DELETE</span> lalu tekan Hapus.</p>
+              {deleteError && <div className="mt-3 text-xs text-red-500">{deleteError}</div>}
+              {deleteSuccess && <div className="mt-3 text-xs text-emerald-600">Akun berhasil dihapus. Anda akan keluar.</div>}
+              <form onSubmit={submitDelete} className="mt-4 space-y-4">
+                <input value={deleteInput} onChange={(e) => setDeleteInput(e.target.value)} className="h-10 w-full rounded-md border border-slate-300 dark:border-slate-600 bg-white dark:bg-[#121212] px-3 text-sm focus:outline-none focus:ring-2 focus:ring-red-500" placeholder="Ketik DELETE" />
+                <div className="flex justify-end gap-3">
+                  <button type="button" disabled={deleting} onClick={() => setDeleteConfirmOpen(false)} className="h-10 px-4 rounded-md border border-slate-300 dark:border-slate-600 text-sm">Batal</button>
+                  <button type="submit" disabled={deleting} className="h-10 px-4 rounded-md bg-red-600 hover:bg-red-700 text-white text-sm font-medium disabled:opacity-50">{deleting ? 'Memproses…' : 'Hapus Permanen'}</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
 
       </div>
     </div>
@@ -210,20 +246,22 @@ export default function SettingsPage() {
 
 function ToggleRow({ label, desc, value, onChange }: { label: string; desc: string; value: boolean; onChange: (v: boolean) => void }) {
   return (
-    <div className="flex items-start justify-between gap-6">
-      <div>
+    <div className="flex items-center justify-between gap-6">
+      <div className="pr-4">
         <div className="text-sm font-medium text-slate-800 dark:text-neutral-200">{label}</div>
         <div className="mt-1 text-xs text-slate-500 dark:text-neutral-500 max-w-sm">{desc}</div>
       </div>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={value}
-        onClick={() => onChange(!value)}
-        className={`relative inline-flex h-7 w-12 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 ${value ? 'bg-blue-600' : 'bg-slate-300 dark:bg-slate-700'}`}
-      >
-        <span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${value ? 'translate-x-6' : 'translate-x-1'}`} />
-      </button>
+      <div className="flex-shrink-0">
+        <button
+          type="button"
+            role="switch"
+            aria-checked={value}
+            onClick={() => onChange(!value)}
+            className={`relative inline-flex h-7 w-12 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 ${value ? 'bg-blue-600' : 'bg-slate-300 dark:bg-slate-700'}`}
+        >
+          <span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${value ? 'translate-x-6' : 'translate-x-1'}`} />
+        </button>
+      </div>
     </div>
   );
 }

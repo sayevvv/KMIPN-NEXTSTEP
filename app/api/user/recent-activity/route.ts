@@ -7,7 +7,7 @@ import { assertSameOrigin } from '@/lib/security';
 // GET /api/user/recent-activity?limit=10
 // Returns recent roadmap creation & publication activities (merged, sorted desc by timestamp)
 export async function GET(req: Request) {
-  try { assertSameOrigin(req as any); } catch (e: any) { return NextResponse.json({ error: 'Forbidden' }, { status: 403 }); }
+  try { assertSameOrigin(req as any); } catch { return NextResponse.json({ error: 'Forbidden' }, { status: 403 }); }
   const session = await getServerSession(authOptions);
   const userId = (session as any)?.user?.id as string | undefined;
   if (!userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -37,7 +37,7 @@ export async function GET(req: Request) {
     activities.sort((a,b)=> a.at < b.at ? 1 : -1);
 
     return NextResponse.json({ activities: activities.slice(0, limit) });
-  } catch (e) {
+  } catch {
     return NextResponse.json({ error: 'Failed to load activity' }, { status: 500 });
   }
 }

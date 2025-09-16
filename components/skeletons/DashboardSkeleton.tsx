@@ -2,9 +2,6 @@
 import React from 'react';
 import { Skeleton } from '@/components/ui/Skeleton';
 
-function shimmer(base: string = 'after:animate-pulse') {
-  return `${base}`;
-}
 
 export function InProgressSkeleton() {
   return (

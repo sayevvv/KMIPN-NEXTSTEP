@@ -65,7 +65,7 @@ export default function RatingSummary({ roadmapId, canRate }: { roadmapId: strin
   const count = agg?.count ?? 0;
   const saves = agg?.saves ?? 0;
   const display = my ?? Math.round(avg);
-  const activeStars = hover || selected || display;
+  const activeStars = hover || selected || display; // derived value used inline only
 
   // When opening the modal, initialize selection to current rating
   useEffect(() => {

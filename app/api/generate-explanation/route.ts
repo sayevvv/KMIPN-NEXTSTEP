@@ -6,11 +6,7 @@ import { ChatGoogleGenerativeAI } from "@langchain/google-genai";
 import { explanationParser, archetypePrompts, resolveArchetype } from "@/lib/prompts";
 import { search } from "@/lib/search";
 
-// Expanded local schema (can be aligned with shared schema as needed)
-const explanationSchema = z.object({
-  explanation: z.string(),
-  sources: z.array(z.object({ title: z.string(), url: z.string() })).optional()
-});
+// Removed unused explanationSchema (parser enforces structure)
 
 // Light text normalization post-generation
 function cleanText(raw: string): string {
