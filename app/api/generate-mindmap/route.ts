@@ -1,4 +1,11 @@
 // app/api/generate-mindmap/route.ts
+/**
+ * Endpoint: POST /api/generate-mindmap
+ * Tujuan: Menghasilkan struktur mindmap (topic + subtopics + dependencies) untuk topik tertentu.
+ * Input: { topic: string, details?: string }
+ * Output: { topic: string, subtopics: { id:number, topic:string, details:string, dependencies:number[] }[] }
+ * Catatan: Dependencies merepresentasikan prerequisite ID; cocok untuk visual DAG sederhana.
+ */
 
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";

@@ -1,3 +1,8 @@
+/**
+ * Endpoint: POST /api/roadmaps/:id/classify
+ * Purpose: Heuristic topic classification for a roadmap (primary + secondary topics with confidence scores).
+ * Input: { title?, summary?, milestones? } (optional; falls back to DB content if omitted).
+ */
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { classifyHeuristic } from '@/lib/topics/classifier';

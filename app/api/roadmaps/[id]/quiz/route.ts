@@ -1,3 +1,8 @@
+/**
+ * Endpoint: GET /api/roadmaps/:id/quiz
+ * Purpose: Generate or retrieve milestone quiz (alternating MCQ / matching) based on generated materials.
+ * Logic: Parity (milestone index even->mcq, odd->matching). Upgrades legacy stored formats; persists structured quiz data.
+ */
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/auth.config';

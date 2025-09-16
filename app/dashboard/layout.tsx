@@ -1,3 +1,4 @@
+/** Dashboard global layout: sidebar (desktop), bottom nav (mobile), hides chrome in reader/quiz mode. */
 // app/dashboard/layout.tsx
 "use client";
 

@@ -1,3 +1,10 @@
+/**
+ * Endpoint: POST /api/roadmaps/:id/prepare-materials
+ * Purpose: Generate learning materials (body + points) per milestone/subbab; supports full, single milestone, or single sub generation.
+ * Query Flags: force=1 (regenerate), reset=1 (clear materials + progress), m=<index> (milestone), s=<sub index> (legacy single sub).
+ * Concurrency: Ensures only one active generation across user's roadmaps (45m stale window). Blocks if another in progress.
+ * Guards: Reject if roadmap published. Marks _generation metadata (inProgress, startedAt, milestone).
+ */
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/auth.config";

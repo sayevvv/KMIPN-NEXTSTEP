@@ -1,3 +1,8 @@
+/**
+ * Endpoint: GET /api/roadmaps/:id/rating | POST /api/roadmaps/:id/rating
+ * GET: Public aggregates (only if roadmap published) + user rating if viewer is not author.
+ * POST: Upsert user rating (1..5 stars + optional review) and recompute aggregates + Wilson/Bayesian scores.
+ */
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/auth.config';

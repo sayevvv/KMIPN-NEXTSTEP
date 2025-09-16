@@ -1,3 +1,4 @@
+/** Dashboard loading skeleton (hero + feed). */
 // app/dashboard/loading.tsx
 import { HeroSkeleton } from '@/components/skeletons/DashboardSkeleton';
 import DashboardSkeleton from '@/components/skeletons/DashboardSkeleton';

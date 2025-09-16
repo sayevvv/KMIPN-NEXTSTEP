@@ -1,3 +1,10 @@
+/**
+ * Endpoint: POST /api/roadmaps/:id/save | GET /api/roadmaps/:id/save | DELETE /api/roadmaps/:id/save
+ * POST: Save (bookmark) a public roadmap and create (or reuse) a private fork for the user.
+ * GET: Check if user already saved (fork exists) and return cloneId.
+ * DELETE: Remove bookmark + private fork (if any) and update save aggregates.
+ * Auth: Required for POST/GET/DELETE (returns saved:false if unauth on GET).
+ */
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/auth.config';

@@ -1,7 +1,12 @@
-// lib/search.ts
-// Simple search abstraction. Replace implementation with real API (Serper, Google CSE, etc.)
-// Expected environment variable (optional): SERPER_API_KEY
+/**
+ * lib/search.ts
+ * Abstraksi pencarian sederhana untuk mendukung RAG ringan.
+ * - Jika SERPER_API_KEY tersedia → panggil Serper (Google hasil organik)
+ * - Jika tidak → kembalikan fallback deterministik untuk dev.
+ * Pastikan caller membatasi jumlah hasil agar prompt AI tidak membengkak.
+ */
 
+/** Hasil pencarian generik yang diperlukan untuk penyusunan blok referensi AI */
 export interface SearchResultItem {
   title: string;
   link: string;
@@ -9,6 +14,11 @@ export interface SearchResultItem {
   source?: string;
 }
 
+/**
+ * Melakukan pencarian web (atau fallback) dan mengembalikan daftar hasil terpotong.
+ * @param query Kata kunci (harap sudah disanitasi / diringkas oleh caller)
+ * @param opts.limit Batas maksimum hasil (default 5, dipangkas ke ≤10 untuk API)
+ */
 export async function search(query: string, opts: { limit?: number } = {}): Promise<SearchResultItem[]> {
   const limit = opts.limit ?? 5;
   const apiKey = process.env.SERPER_API_KEY;

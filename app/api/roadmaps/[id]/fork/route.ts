@@ -1,3 +1,8 @@
+/**
+ * Endpoint: POST /api/roadmaps/:id/fork
+ * Purpose: Create a private fork of a published roadmap for the authenticated user (idempotent).
+ * Aggregates: Updates forksCount on source roadmap.
+ */
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/auth.config";

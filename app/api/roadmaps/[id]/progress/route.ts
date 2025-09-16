@@ -1,3 +1,8 @@
+/**
+ * Endpoint: GET /api/roadmaps/:id/progress | POST /api/roadmaps/:id/progress
+ * GET: Return progress document (percent + completedTasks map) for user-owned roadmap.
+ * POST: Toggle a task (milestoneIndex/taskIndex) and recompute percent.
+ */
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/auth.config";

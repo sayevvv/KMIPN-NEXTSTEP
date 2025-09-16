@@ -1,16 +1,17 @@
-// lib/prisma.ts
+/**
+ * lib/prisma.ts
+ * Inisialisasi Prisma Client tunggal (singleton) untuk mencegah multiple instance di dev hot-reload.
+ * Mendukung beberapa nama env var agar fleksibel di berbagai platform hosting.
+ */
 
 import { PrismaClient } from '@prisma/client'
 
-// Deklarasikan variabel global untuk menyimpan cache instance prisma
+// Deklarasi global agar TypeScript tidak mengira variabel hilang saat hot-reload
 declare global {
   var prisma: PrismaClient | undefined
 }
 
-// Buat instance prisma, gunakan cache jika ada di environment development
-// untuk menghindari pembuatan instance baru setiap kali ada hot-reload.
-// Ensure the Prisma Client uses whichever env var is provided.
-// Prefer PRISMA_DATABASE_URL; fall back to DATABASE_URL; finally POSTGRES_URL (common in some setups).
+// Bangun instance prisma; preferensi urutan env var dijelaskan di bawah.
 const dbUrl =
   process.env.PRISMA_DATABASE_URL ||
   process.env.DATABASE_URL ||

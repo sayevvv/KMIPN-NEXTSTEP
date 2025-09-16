@@ -1,3 +1,4 @@
+/** Open a saved public roadmap; reuse or create private clone then redirect. */
 // app/dashboard/roadmaps/open/[id]/page.tsx
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/auth.config';

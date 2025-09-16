@@ -1,4 +1,19 @@
-// app/api/generate-roadmap-gh/route.ts
+/**
+ * Route: POST /api/generate-roadmap-gh
+ * Deskripsi: Menghasilkan roadmap belajar terstruktur menggunakan model GitHub (OpenAI compatible) berdasarkan
+ *   topik, level, goal, dan detail tambahan dari user. Output tervalidasi terhadap schema Zod `roadmapSchema`.
+ * Body (JSON): {
+ *   topic: string (wajib),
+ *   details?: string,   // konteks tambahan / batasan
+ *   level?: string,     // level pengguna (beginner/intermediate/...)
+ *   goal?: string       // tujuan spesifik akhir
+ * }
+ * Response 200: { duration: string, milestones: { timeframe, topic, subbab[], estimated_dates, daily_duration }[] }
+ * Response 400: topic hilang
+ * Response 422: model menghasilkan JSON tidak valid skema
+ * Response 500: kegagalan internal / provider
+ * Catatan Keamanan: Tidak ada modifikasi DB; pure generation. Sanitasi tambahan dapat ditambahkan pada input `details`.
+ */
 
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";

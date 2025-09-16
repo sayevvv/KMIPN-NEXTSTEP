@@ -1,3 +1,4 @@
+/** User preferences & account danger zone (theme + delete account). */
 // app/dashboard/settings/page.tsx
 "use client";
 
@@ -10,10 +11,7 @@ export default function SettingsPage() {
   const { status, data: session } = useSession();
   const [isDark, setIsDark] = useState(false); // track theme state only
   const [themePref, setThemePref] = useState<'light' | 'dark' | 'system'>('light');
-  const [notifEmail, setNotifEmail] = useState(true);
-  const [notifProduct, setNotifProduct] = useState(false);
-  const [notifTips, setNotifTips] = useState(true);
-  const [locale, setLocale] = useState<'en' | 'id'>('en');
+  // Notifications & locale removed per new requirements
   const [loadingPrefs, setLoadingPrefs] = useState(true);
   const [savingPrefs, setSavingPrefs] = useState(false);
   const [autoSavePending, setAutoSavePending] = useState(false);
@@ -75,12 +73,7 @@ export default function SettingsPage() {
         if (cancelled) return;
         const prefs = data.preferences || {};
         if (prefs.themeMode) setThemePref(prefs.themeMode);
-        if (prefs.notifications) {
-          setNotifEmail(!!prefs.notifications.email);
-          setNotifProduct(!!prefs.notifications.product);
-          setNotifTips(!!prefs.notifications.tips);
-        }
-        if (prefs.locale === 'en' || prefs.locale === 'id') setLocale(prefs.locale);
+        // Ignore notifications & locale (feature removed)
       } catch (e) {
         if (!cancelled) setPrefsError('Gagal memuat preferensi');
       } finally { if (!cancelled) setLoadingPrefs(false); }
@@ -91,7 +84,7 @@ export default function SettingsPage() {
   const persistPreferences = async () => {
     setSavingPrefs(true); setPrefsError(null); setAutoSavePending(false);
     try {
-      const body = { themeMode: themePref, notifications: { email: notifEmail, product: notifProduct, tips: notifTips }, locale };
+  const body = { themeMode: themePref };
       const res = await fetch('/api/user/preferences', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
       if (!res.ok) throw new Error('Fail');
     } catch (e) { setPrefsError('Gagal menyimpan'); } finally { setSavingPrefs(false); }
@@ -104,7 +97,7 @@ export default function SettingsPage() {
     const t = setTimeout(() => { persistPreferences(); }, 600);
     return () => clearTimeout(t);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [themePref, notifEmail, notifProduct, notifTips, locale]);
+  }, [themePref]);
 
   // Removed sessions fetch & revoke logic
 
@@ -154,47 +147,24 @@ export default function SettingsPage() {
 
         {/* Account & Profile section removed as per updated requirements */}
 
-        {/* Preferences */}
+        {/* Preferences (simplified) */}
         <section aria-labelledby="prefs-heading" className="mt-6 bg-white dark:bg-[#0f0f0f] border border-slate-200 dark:border-slate-800 rounded-2xl p-6">
           <h2 id="prefs-heading" className="text-lg font-semibold text-slate-900 dark:text-white">Preferensi</h2>
           {prefsError && <div className="mt-2 text-xs text-red-500">{prefsError}</div>}
           <div className="mt-2 text-[11px] text-slate-500 dark:text-neutral-500">Perubahan tersimpan otomatis {savingPrefs ? '· Menyimpan…' : autoSavePending ? '· Menunggu…' : '· Tersimpan'}.</div>
-          <div className="mt-5 grid gap-8 md:grid-cols-2">
-            <div>
-              <h3 className="text-sm font-semibold text-slate-800 dark:text-neutral-200">Tema</h3>
-              <p className="mt-1 text-xs text-slate-500 dark:text-neutral-500">Pilih mode tampilan.</p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {(['light','dark','system'] as const).map(opt => (
-                  <button key={opt} type="button" onClick={() => handleThemePref(opt)} className={`px-3 py-1.5 rounded-md text-xs font-medium border ${themePref === opt ? 'bg-blue-600 text-white border-blue-600' : 'border-slate-300 dark:border-slate-700 text-slate-700 dark:text-neutral-300 hover:bg-slate-50 dark:hover:bg-[#1d1d1d]'}`}>{opt === 'light' ? 'Terang' : opt === 'dark' ? 'Gelap' : 'Sistem'}</button>
-                ))}
-              </div>
-            </div>
-            <div>
-              <h3 className="text-sm font-semibold text-slate-800 dark:text-neutral-200">Bahasa</h3>
-              <p className="mt-1 text-xs text-slate-500 dark:text-neutral-500">Pilih bahasa antarmuka.</p>
-              <select
-                value={locale}
-                onChange={(e) => setLocale(e.target.value as 'en' | 'id')}
-                className="mt-2 h-10 w-40 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#121212] px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                <option value="en">English</option>
-                <option value="id">Bahasa Indonesia</option>
-              </select>
+          <div className="mt-5">
+            <h3 className="text-sm font-semibold text-slate-800 dark:text-neutral-200">Tema</h3>
+            <p className="mt-1 text-xs text-slate-500 dark:text-neutral-500">Pilih mode tampilan.</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {(['light','dark','system'] as const).map(opt => (
+                <button key={opt} type="button" onClick={() => handleThemePref(opt)} className={`px-3 py-1.5 rounded-md text-xs font-medium border ${themePref === opt ? 'bg-blue-600 text-white border-blue-600' : 'border-slate-300 dark:border-slate-700 text-slate-700 dark:text-neutral-300 hover:bg-slate-50 dark:hover:bg-[#1d1d1d]'}`}>{opt === 'light' ? 'Terang' : opt === 'dark' ? 'Gelap' : 'Sistem'}</button>
+              ))}
             </div>
           </div>
           {/* Manual save buttons removed */}
         </section>
 
-        {/* Notifications */}
-        <section aria-labelledby="notif-heading" className="mt-6 bg-white dark:bg-[#0f0f0f] border border-slate-200 dark:border-slate-800 rounded-2xl p-6">
-          <h2 id="notif-heading" className="text-lg font-semibold text-slate-900 dark:text-white">Notifikasi</h2>
-          <p className="mt-1 text-sm text-slate-600 dark:text-neutral-400">Kelola preferensi email & tips.</p>
-            <div className="mt-5 space-y-5 max-w-lg">
-              <ToggleRow label="Email Update" desc="Terima ringkasan perkembangan." value={notifEmail} onChange={setNotifEmail} />
-              <ToggleRow label="Produk & Fitur" desc="Info fitur baru & perbaikan." value={notifProduct} onChange={setNotifProduct} />
-              <ToggleRow label="Tips Belajar" desc="Kiat mingguan pembelajaran." value={notifTips} onChange={setNotifTips} />
-            </div>
-        </section>
+        {/* Notifications section removed */}
 
         {/* Security section sessions removed per updated requirements */}
 
@@ -202,15 +172,17 @@ export default function SettingsPage() {
         <section aria-labelledby="danger-heading" className="mt-6 bg-white dark:bg-[#0f0f0f] border border-red-300 dark:border-red-700/60 rounded-2xl p-6">
           <h2 id="danger-heading" className="text-lg font-semibold text-red-600 dark:text-red-400">Danger Zone</h2>
           <p className="mt-1 text-sm text-slate-600 dark:text-neutral-400">Aksi permanen terkait akun Anda.</p>
-          <div className="mt-5 flex flex-col gap-4 max-w-xl">
-            <div className="flex items-start justify-between gap-4 p-4 rounded-lg border border-slate-200 dark:border-slate-700">
-              <div>
+          <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="p-4 rounded-lg border border-slate-200 dark:border-slate-700 flex flex-col justify-between">
+              <div className="mb-4">
                 <div className="text-sm font-semibold text-slate-800 dark:text-neutral-200">Hapus Akun</div>
-                <div className="mt-1 text-xs text-slate-500 dark:text-neutral-500">Menghapus semua roadmap & data. Tidak dapat dibatalkan.</div>
+                <div className="mt-1 text-xs text-slate-500 dark:text-neutral-500 leading-relaxed">Menghapus semua roadmap & data. Tidak dapat dibatalkan.</div>
               </div>
-              <button onClick={() => { setDeleteConfirmOpen(true); setDeleteError(null); setDeleteInput(''); }} className="inline-flex items-center gap-1 rounded-md bg-red-600 text-white h-9 px-3 text-xs font-medium hover:bg-red-700">
-                <Trash2 className="h-4 w-4" /> Hapus
-              </button>
+              <div>
+                <button onClick={() => { setDeleteConfirmOpen(true); setDeleteError(null); setDeleteInput(''); }} className="inline-flex items-center gap-1 rounded-md bg-red-600 text-white h-9 px-3 text-xs font-medium hover:bg-red-700 w-full justify-center">
+                  <Trash2 className="h-4 w-4" /> Hapus
+                </button>
+              </div>
             </div>
           </div>
         </section>
@@ -244,24 +216,4 @@ export default function SettingsPage() {
   );
 }
 
-function ToggleRow({ label, desc, value, onChange }: { label: string; desc: string; value: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <div className="flex items-center justify-between gap-6">
-      <div className="pr-4">
-        <div className="text-sm font-medium text-slate-800 dark:text-neutral-200">{label}</div>
-        <div className="mt-1 text-xs text-slate-500 dark:text-neutral-500 max-w-sm">{desc}</div>
-      </div>
-      <div className="flex-shrink-0">
-        <button
-          type="button"
-            role="switch"
-            aria-checked={value}
-            onClick={() => onChange(!value)}
-            className={`relative inline-flex h-7 w-12 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 ${value ? 'bg-blue-600' : 'bg-slate-300 dark:bg-slate-700'}`}
-        >
-          <span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${value ? 'translate-x-6' : 'translate-x-1'}`} />
-        </button>
-      </div>
-    </div>
-  );
-}
+// ToggleRow removed (notifications feature deprecated)

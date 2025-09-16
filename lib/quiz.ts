@@ -1,5 +1,11 @@
 import { randomUUID } from 'crypto';
 
+/**
+ * lib/quiz.ts
+ * Utilitas pemilihan tipe quiz dan derivasi pasangan matching dari material belajar.
+ * Menyimpan metadata quiz per topik di localStorage agar deterministik per user/client.
+ */
+
 // Types
 export type QuizType = 'matching' | 'mcq';
 export interface GeneratedQuizMeta {
@@ -12,7 +18,10 @@ export interface GeneratedQuizMeta {
 
 const QUIZ_KEY_PREFIX = 'quizmeta:'; // localStorage / KV prefix
 
-// Pick quiz type once per topic/subsection and persist
+/**
+ * Menentukan (secara pseudo-random) tipe quiz untuk sebuah topicKey dan menyimpannya.
+ * Persist ke localStorage agar konsisten saat user kembali.
+ */
 export function chooseQuizType(topicKey: string): GeneratedQuizMeta {
   if (!topicKey) throw new Error('topicKey required');
   // Try localStorage (browser)
@@ -36,9 +45,10 @@ export function chooseQuizType(topicKey: string): GeneratedQuizMeta {
   return meta;
 }
 
-// In-memory cache for generated study material / quiz content
+// In-memory cache sederhana untuk material / quiz generated
 const materialCache = new Map<string, any>();
 
+/** Simpan material di memori & localStorage (best-effort). */
 export function cacheMaterial(topicKey: string, material: any) {
   materialCache.set(topicKey, material);
   if (typeof window !== 'undefined') {
@@ -46,6 +56,7 @@ export function cacheMaterial(topicKey: string, material: any) {
   }
 }
 
+/** Ambil material dari cache memori atau localStorage. */
 export function getCachedMaterial(topicKey: string): any | null {
   if (materialCache.has(topicKey)) return materialCache.get(topicKey);
   if (typeof window !== 'undefined') {
@@ -55,7 +66,11 @@ export function getCachedMaterial(topicKey: string): any | null {
   return null;
 }
 
-// Example helper to derive matching pairs from material (placeholder)
+/**
+ * Menurunkan pasangan term→def untuk game matching.
+ * Prioritas sumber: glossary → points → body (pola "X adalah ...").
+ * Mengembalikan object kosong jika pasangan layak <2.
+ */
 export function deriveMatchingPairs(material: any): Record<string,string> {
   const out: Record<string,string> = {};
   if (!material) return out;

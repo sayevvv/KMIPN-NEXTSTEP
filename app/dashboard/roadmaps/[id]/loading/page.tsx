@@ -1,3 +1,4 @@
+/** Roadmap material preparation progress page (auto POST then redirect). */
 // app/dashboard/roadmaps/[id]/loading/page.tsx
 "use client";
 import { useEffect, useState } from 'react';

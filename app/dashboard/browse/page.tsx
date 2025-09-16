@@ -1,3 +1,4 @@
+/** Browse published roadmaps with filtering, search, sorting, topic chips & pagination. */
 // app/dashboard/browse/page.tsx
 import Link from 'next/link';
 import { getServerSession } from 'next-auth';

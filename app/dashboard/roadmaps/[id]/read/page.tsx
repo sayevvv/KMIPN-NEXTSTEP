@@ -1,3 +1,4 @@
+/** Roadmap reading view: gated sequential milestone/sub access with progress + assistant tools. */
 // app/dashboard/roadmaps/[id]/read/page.tsx
 import { prisma } from '@/lib/prisma';
 import { getServerSession } from 'next-auth';

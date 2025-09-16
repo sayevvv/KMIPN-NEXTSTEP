@@ -1,3 +1,4 @@
+/** Dashboard home: hero CTA + initial popular & recommended topics (server) then client hydrator. */
 // app/dashboard/page.tsx
 import { prisma } from '@/lib/prisma';
 import DeveloperChoiceSidebar from '../../components/DeveloperChoiceSidebar';
@@ -93,7 +94,7 @@ export default async function DashboardHomePage() {
             Buat <span className="bg-gradient-to-r from-blue-800 via-blue-600 to-sky-400 dark:from-sky-300 dark:via-blue-400 dark:to-indigo-300 bg-clip-text text-transparent">Rencana Belajarmu Sendiri</span>
           </h1>
           <p className="mt-3 text-sm md:text-base text-slate-600 dark:text-slate-300 max-w-2xl mx-auto">Mulai perjalanan belajar terstruktur yang disesuaikan dengan tujuanmu, dan kembangkan skill secara fokus.</p>
-          <div className="mt-6 flex flex-col sm:flex-row justify-center gap-3">
+          <div className="mt-6 flex flex-col sm:flex-row justify-center items-center sm:items-stretch gap-3">
             <GuardedLink
               href="/dashboard/new"
               className="inline-flex items-center justify-center rounded-xl bg-gradient-to-r from-blue-800 via-blue-600 to-sky-400 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-sky-500/30 hover:shadow-sky-500/40 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-sky-500 dark:focus:ring-offset-0"

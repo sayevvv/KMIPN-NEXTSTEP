@@ -1,3 +1,4 @@
+/** Roadmaps index loading skeleton. */
 // app/dashboard/roadmaps/loading.tsx
 export default function RoadmapsLoading() {
   return (

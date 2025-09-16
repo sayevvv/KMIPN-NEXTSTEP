@@ -1,3 +1,4 @@
+/** Browse sidebar signup call-to-action (client). */
 "use client";
 import React from 'react';
 import BrowseSignupModal from '@/components/BrowseSignupModal';

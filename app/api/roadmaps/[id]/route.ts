@@ -1,3 +1,9 @@
+/**
+ * Endpoint: GET /api/roadmaps/:id | DELETE /api/roadmaps/:id
+ * GET: Return a user-owned roadmap with progress + minimal source (if forked).
+ * DELETE: Remove user-owned roadmap; if it was a fork/save of a public roadmap, adjust aggregates & saved record.
+ * Auth: Requires session; ownership enforced (404 if not found / not owned).
+ */
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/auth.config";

@@ -1,3 +1,21 @@
+/**
+ * Endpoint: POST /api/generate-roadmap
+ * Purpose: Generate a personalized multi-milestone learning roadmap (Bahasa Indonesia) consisting of
+ *          overall duration plus an ordered array of milestones. Each milestone contains a timeframe,
+ *          topic focus, 3–6 subbab (strictly learning material titles only), optional estimated date range
+ *          and daily study duration.
+ * Input (JSON body): { topic: string; details?: string; level?: string; goal?: string }
+ * Output: JSON matching `roadmapSchema` (duration + milestones[]). No extra wrapping fields.
+ * Validation: Minimal presence check for `topic`; other fields normalized if missing.
+ * AI Model: Google Gemini 1.5 Flash via LangChain (PromptTemplate + StructuredOutputParser).
+ * Constraints / Guardrails:
+ *  - Entire output must be valid JSON (no prose outside object)
+ *  - Language: Formal, clear Indonesian; allow common technical English terms only (API, HTTP, Git, etc.)
+ *  - `subbab` strictly excludes tasks/quizzes/projects/exams (learning material titles only)
+ *  - Schema keys cannot be added/removed; reasoning hidden (no chain-of-thought leakage)
+ * Error Handling: 400 if topic missing, 500 on model/parse failure.
+ * Rate Limiting: (Not yet applied) — consider using in-memory limiter from lib/security.ts if abused.
+ */
 // app/api/generate-roadmap/route.ts
 
 import { NextRequest, NextResponse } from "next/server";

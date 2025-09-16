@@ -1,3 +1,8 @@
+/**
+ * Endpoint: GET /api/roadmaps/:id/topics | POST /api/roadmaps/:id/topics
+ * GET: List AI + author assigned topics (primary first) with confidence.
+ * POST: Replace author-selected topics (array of topicIds, optional primaryId) for an owned roadmap.
+ */
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getServerSession } from 'next-auth';
