@@ -56,8 +56,40 @@ export async function POST(req: NextRequest) {
     });
     
     const chain = promptTemplate.pipe(model).pipe(explanationParser);
-    const result = await chain.invoke({ topic, details });
-    const explanation = cleanText(result.explanation || '');
+    let explanationRaw: string = '';
+    try {
+      const result = await chain.invoke({ topic, details });
+      explanationRaw = result.explanation || '';
+    } catch (e: any) {
+      // Fallback: model mungkin mengembalikan JSON terbungkus blok ```json ... ``` sehingga parser gagal.
+      const llmOutput: string | undefined = e?.llmOutput || e?.output || e?.message;
+      let recovered = '';
+      if (llmOutput) {
+        try {
+          // Strip triple backticks dan bahasa
+            const stripped = llmOutput
+              .replace(/^```[a-zA-Z]*\n?/,'')
+              .replace(/```\s*$/,'')
+              // Potong teks sebelum JSON pertama
+              .replace(/^[^\{]*({[\s\S]*?)$/,'$1');
+          // Ambil substring JSON object pertama dengan simple brace matcher
+          const jsonObj = extractFirstJsonObject(stripped);
+          if (jsonObj) {
+            const parsed = JSON.parse(jsonObj);
+            if (parsed && typeof parsed.explanation === 'string') {
+              explanationRaw = parsed.explanation;
+            }
+          }
+        } catch (inner) {
+          console.warn('Fallback JSON recovery failed', inner);
+        }
+      }
+      if (!explanationRaw) {
+        console.error('Structured parsing failed and fallback unrecoverable', e);
+        throw e; // biarkan handler luar mengirim 500
+      }
+    }
+    const explanation = cleanText(explanationRaw || '');
 
     // Refined search query
     const refinedQuery = buildSearchQuery(topic);
@@ -82,6 +114,24 @@ export async function POST(req: NextRequest) {
     console.error("Error generating explanation:", error);
     return NextResponse.json({ error: "Failed to generate explanation." }, { status: 500 });
   }
+}
+
+// Ekstrak objek JSON pertama dari string (naif tetapi cukup untuk kasus ini)
+function extractFirstJsonObject(text: string): string | null {
+  let depth = 0; let start = -1;
+  for (let i=0;i<text.length;i++) {
+    const ch = text[i];
+    if (ch === '{') {
+      if (depth === 0) start = i;
+      depth++;
+    } else if (ch === '}') {
+      depth--;
+      if (depth === 0 && start !== -1) {
+        return text.slice(start, i+1);
+      }
+    }
+  }
+  return null;
 }
 
 // Simple heuristic topic classifier -> archetype key
