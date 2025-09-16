@@ -63,7 +63,7 @@ export async function POST(req: NextRequest) {
     } catch (e: any) {
       // Fallback: model mungkin mengembalikan JSON terbungkus blok ```json ... ``` sehingga parser gagal.
       const llmOutput: string | undefined = e?.llmOutput || e?.output || e?.message;
-      let recovered = '';
+  // Note: variable 'recovered' removed (was unused). Lint: prefer-const.
       if (llmOutput) {
         try {
           // Strip triple backticks dan bahasa
