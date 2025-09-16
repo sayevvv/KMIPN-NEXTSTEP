@@ -23,10 +23,16 @@ export const metadata: Metadata = {
   title: "LearnUp - Rencana Belajar Personal",
   description: "Buat jalur belajar terstruktur dengan AI",
   icons: {
-  // Favicon / app icons (webp) - add version query to bust caches across deploys
-  icon: { url: "/logo/logolearnup.webp?v=1", type: "image/webp" },
-  shortcut: { url: "/logo/logolearnup.webp?v=1", type: "image/webp" },
-  apple: { url: "/logo/logolearnup.webp?v=1", type: "image/webp" },
+  // Favicon / app icons - prefer PNG for broad support, keep webp as secondary (version bump)
+  icon: [
+    { url: "/logo/logolearnup.png?v=3", type: "image/png" },
+    { url: "/logo/logolearnup.webp?v=3", type: "image/webp" },
+  ],
+  shortcut: [
+    { url: "/logo/logolearnup.png?v=3", type: "image/png" },
+    { url: "/logo/logolearnup.webp?v=3", type: "image/webp" },
+  ],
+  apple: { url: "/logo/logolearnup.png?v=3", type: "image/png" },
   },
 };
 
@@ -46,9 +52,10 @@ export default function RootLayout({
           }}
         />
   {/* Cache-bust the favicon links as well */}
-  <link rel="icon" href="/logo/logolearnup.webp?v=1" type="image/webp" />
-  {/* Note: If older Apple devices need PNG, add a PNG fallback. Currently only webp provided. */}
-  <link rel="apple-touch-icon" href="/logo/logolearnup.webp?v=1" />
+  <link rel="icon" href="/logo/logolearnup.png?v=3" type="image/png" sizes="32x32" />
+  <link rel="icon" href="/logo/logolearnup.png?v=3" type="image/png" sizes="16x16" />
+  <link rel="icon" href="/logo/logolearnup.webp?v=3" type="image/webp" />
+  <link rel="apple-touch-icon" href="/logo/logolearnup.png?v=3" />
   <link rel="preconnect" href="https://picsum.photos" crossOrigin="" />
   <link rel="dns-prefetch" href="https://picsum.photos" />
   <link rel="preconnect" href="https://images.unsplash.com" crossOrigin="" />
