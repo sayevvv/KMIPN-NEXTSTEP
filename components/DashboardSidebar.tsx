@@ -102,7 +102,7 @@ export default function DashboardSidebar() {
         <Link href="/" title="Beranda" className={`${expanded ? 'flex items-center gap-2' : ''}`}>
           <Image
             src={'/logo/logolearnup.webp'}
-            alt='LearnUp'
+            alt='Next Step'
             width={120}
             height={24}
             priority

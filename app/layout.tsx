@@ -20,7 +20,7 @@ const crimsonPro = Crimson_Pro({
 });
 
 export const metadata: Metadata = {
-  title: "LearnUp - Rencana Belajar Personal",
+  title: "Next Step - Rencana Belajar Personal",
   description: "Buat jalur belajar terstruktur dengan AI",
   icons: {
   // Favicon / app icons - prefer PNG for broad support, keep webp as secondary (version bump)

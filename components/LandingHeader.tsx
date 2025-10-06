@@ -53,7 +53,7 @@ export default function LandingHeader() {
             <div className="origin-left -my-1">
               <Image
                 src={'/logo/logolearnup.webp'}
-                alt="LearnUp"
+                alt="Next Step"
                 width={120}
                 height={24}
                 className="h-6 w-auto"
