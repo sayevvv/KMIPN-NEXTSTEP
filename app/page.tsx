@@ -1,10 +1,13 @@
 // Public Landing Page – consistent with app theme and features
 // Uses existing UI components to match styling and behavior across the app.
+'use client';
+
 import LandingHeader from '@/components/LandingHeader';
 import { StartLearningCTA } from '@/components/StartLearningCTA';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Map, Layers, Brain, BookOpen, Sparkles, Target, ShieldCheck, MessageSquare, ArrowRight, Zap, TrendingUp } from 'lucide-react';
+import { Map, Layers, Brain, BookOpen, Sparkles, Target, ShieldCheck, MessageSquare, ArrowRight, Zap, TrendingUp, ChevronDown } from 'lucide-react';
+import { useState } from 'react';
 
 export default function Page() {
   return (
@@ -82,83 +85,470 @@ export default function Page() {
           </div>
         </section>
 
-        {/* Features */}
-        <section id="features" className="py-16 md:py-24 relative">
-          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-slate-50/50 to-transparent dark:via-slate-900/30" />
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 relative">
-            <div className="text-center mb-12">
-              <div className="inline-flex items-center gap-2 rounded-full border border-purple-200/60 px-4 py-1.5 text-xs font-semibold text-purple-700 bg-gradient-to-r from-purple-50 to-pink-50/80 shadow-sm dark:border-purple-500/40 dark:text-purple-300 dark:from-purple-500/10 dark:to-pink-500/10 backdrop-blur-sm mb-4">
-                <Target className="h-4 w-4" />
-                Fitur Lengkap
+        {/* Trusted By - Marquee */}
+        <section className="py-16 bg-slate-50 dark:bg-slate-900/50 border-y border-slate-200 dark:border-slate-800">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6">
+            <p className="text-center text-sm font-medium text-slate-500 dark:text-slate-400 mb-8 uppercase tracking-wider">
+              Powered by
+            </p>
+            <div className="relative overflow-hidden">
+              {/* Gradient overlays for fade effect */}
+              <div className="absolute left-0 top-0 bottom-0 w-20 bg-gradient-to-r from-slate-50 to-transparent dark:from-slate-900/50 z-10"></div>
+              <div className="absolute right-0 top-0 bottom-0 w-20 bg-gradient-to-l from-slate-50 to-transparent dark:from-slate-900/50 z-10"></div>
+              
+              {/* Marquee container */}
+              <div className="flex animate-marquee">
+                {/* First set of logos */}
+                <div className="flex items-center gap-16 min-w-max px-8">
+                  <div className="flex items-center gap-3 text-slate-600 dark:text-slate-400">
+                    <Brain className="h-8 w-8" />
+                    <span className="text-xl font-bold">Google Gemini</span>
+                  </div>
+                  <div className="flex items-center gap-3 text-slate-600 dark:text-slate-400">
+                    <svg className="h-8 w-8" viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/>
+                    </svg>
+                    <span className="text-xl font-bold">GitHub Models</span>
+                  </div>
+                  <div className="flex items-center gap-3 text-slate-600 dark:text-slate-400">
+                    <Target className="h-8 w-8" />
+                    <span className="text-xl font-bold">Azure AI</span>
+                  </div>
+                  <div className="flex items-center gap-3 text-slate-600 dark:text-slate-400">
+                    <Layers className="h-8 w-8" />
+                    <span className="text-xl font-bold">LangChain</span>
+                  </div>
+                  <div className="flex items-center gap-3 text-slate-600 dark:text-slate-400">
+                    <svg className="h-8 w-8" viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M11.572 0c-.176 0-.31.001-.358.007a19.76 19.76 0 0 1-.364.033C7.443.346 4.25 2.185 2.228 5.012a11.875 11.875 0 0 0-2.119 5.243c-.096.659-.108.854-.108 1.747s.012 1.089.108 1.748c.652 4.506 3.86 8.292 8.209 9.695.779.25 1.6.422 2.534.525.363.04 1.935.04 2.299 0 1.611-.178 2.977-.577 4.323-1.264.207-.106.247-.134.219-.158-.02-.013-.9-1.193-1.955-2.62l-1.919-2.592-2.404-3.558a338.739 338.739 0 0 0-2.422-3.556c-.009-.002-.018 1.579-.023 3.51-.007 3.38-.01 3.515-.052 3.595a.426.426 0 0 1-.206.214c-.075.037-.14.044-.495.044H7.81l-.108-.068a.438.438 0 0 1-.157-.171l-.05-.106.006-4.703.007-4.705.072-.092a.645.645 0 0 1 .174-.143c.096-.047.134-.051.54-.051.478 0 .558.018.682.154.035.038 1.337 1.999 2.895 4.361a10760.433 10760.433 0 0 0 4.735 7.17l1.9 2.879.096-.063a12.317 12.317 0 0 0 2.466-2.163 11.944 11.944 0 0 0 2.824-6.134c.096-.66.108-.854.108-1.748 0-.893-.012-1.088-.108-1.747-.652-4.506-3.859-8.292-8.208-9.695a12.597 12.597 0 0 0-2.499-.523A33.119 33.119 0 0 0 11.573 0zm4.069 7.217c.347 0 .408.005.486.047a.473.473 0 0 1 .237.277c.018.06.023 1.365.018 4.304l-.006 4.218-.744-1.14-.746-1.14v-3.066c0-1.982.01-3.097.023-3.15a.478.478 0 0 1 .233-.296c.096-.05.13-.054.5-.054z"/>
+                    </svg>
+                    <span className="text-xl font-bold">Next.js</span>
+                  </div>
+                  <div className="flex items-center gap-3 text-slate-600 dark:text-slate-400">
+                    <ShieldCheck className="h-8 w-8" />
+                    <span className="text-xl font-bold">PostgreSQL</span>
+                  </div>
+                </div>
+                
+                {/* Duplicate set for seamless loop */}
+                <div className="flex items-center gap-16 min-w-max px-8">
+                  <div className="flex items-center gap-3 text-slate-600 dark:text-slate-400">
+                    <Brain className="h-8 w-8" />
+                    <span className="text-xl font-bold">Google Gemini</span>
+                  </div>
+                  <div className="flex items-center gap-3 text-slate-600 dark:text-slate-400">
+                    <svg className="h-8 w-8" viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/>
+                    </svg>
+                    <span className="text-xl font-bold">GitHub Models</span>
+                  </div>
+                  <div className="flex items-center gap-3 text-slate-600 dark:text-slate-400">
+                    <Target className="h-8 w-8" />
+                    <span className="text-xl font-bold">Azure AI</span>
+                  </div>
+                  <div className="flex items-center gap-3 text-slate-600 dark:text-slate-400">
+                    <Layers className="h-8 w-8" />
+                    <span className="text-xl font-bold">LangChain</span>
+                  </div>
+                  <div className="flex items-center gap-3 text-slate-600 dark:text-slate-400">
+                    <svg className="h-8 w-8" viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M11.572 0c-.176 0-.31.001-.358.007a19.76 19.76 0 0 1-.364.033C7.443.346 4.25 2.185 2.228 5.012a11.875 11.875 0 0 0-2.119 5.243c-.096.659-.108.854-.108 1.747s.012 1.089.108 1.748c.652 4.506 3.86 8.292 8.209 9.695.779.25 1.6.422 2.534.525.363.04 1.935.04 2.299 0 1.611-.178 2.977-.577 4.323-1.264.207-.106.247-.134.219-.158-.02-.013-.9-1.193-1.955-2.62l-1.919-2.592-2.404-3.558a338.739 338.739 0 0 0-2.422-3.556c-.009-.002-.018 1.579-.023 3.51-.007 3.38-.01 3.515-.052 3.595a.426.426 0 0 1-.206.214c-.075.037-.14.044-.495.044H7.81l-.108-.068a.438.438 0 0 1-.157-.171l-.05-.106.006-4.703.007-4.705.072-.092a.645.645 0 0 1 .174-.143c.096-.047.134-.051.54-.051.478 0 .558.018.682.154.035.038 1.337 1.999 2.895 4.361a10760.433 10760.433 0 0 0 4.735 7.17l1.9 2.879.096-.063a12.317 12.317 0 0 0 2.466-2.163 11.944 11.944 0 0 0 2.824-6.134c.096-.66.108-.854.108-1.748 0-.893-.012-1.088-.108-1.747-.652-4.506-3.859-8.292-8.208-9.695a12.597 12.597 0 0 0-2.499-.523A33.119 33.119 0 0 0 11.573 0zm4.069 7.217c.347 0 .408.005.486.047a.473.473 0 0 1 .237.277c.018.06.023 1.365.018 4.304l-.006 4.218-.744-1.14-.746-1.14v-3.066c0-1.982.01-3.097.023-3.15a.478.478 0 0 1 .233-.296c.096-.05.13-.054.5-.054z"/>
+                    </svg>
+                    <span className="text-xl font-bold">Next.js</span>
+                  </div>
+                  <div className="flex items-center gap-3 text-slate-600 dark:text-slate-400">
+                    <ShieldCheck className="h-8 w-8" />
+                    <span className="text-xl font-bold">PostgreSQL</span>
+                  </div>
+                </div>
               </div>
-              <h2 className="text-3xl md:text-4xl font-extrabold bg-gradient-to-r from-slate-900 to-slate-700 bg-clip-text text-transparent dark:from-white dark:to-neutral-300">
-                Fitur Utama
-              </h2>
-              <p className="mt-3 text-base md:text-lg text-slate-600 dark:text-neutral-300 max-w-2xl mx-auto">
-                Fokus pada alur belajar yang jelas: dari perencanaan hingga evaluasi, dengan sumber referensi yang transparan.
-              </p>
-            </div>
-            <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-              <FeatureCard Icon={Map} title="Roadmap Adaptif" desc="Buat roadmap multi-milestone yang disesuaikan dengan level dan tujuanmu." gradient="from-blue-500 to-cyan-500" />
-              <FeatureCard Icon={Layers} title="Materi Incremental" desc="Materi ringkas per subbab, dihasilkan on-demand agar cepat diakses." gradient="from-purple-500 to-pink-500" />
-              <FeatureCard Icon={Brain} title="Asisten Kontekstual" desc="Tanya Owi, asisten yang memahami materi aktif tanpa perlu kirim ulang semua konteks." gradient="from-orange-500 to-red-500" />
-              <FeatureCard Icon={BookOpen} title="Quiz & Flashcards" desc="Uji pemahaman per milestone dengan MCQ/matching dan flashcards ringkas." gradient="from-green-500 to-emerald-500" />
-              <FeatureCard Icon={Target} title="Gating & Progress" desc="Lanjut ke tahap berikutnya setelah menyelesaikan materi & kuis sebelumnya." gradient="from-indigo-500 to-blue-500" />
-              <FeatureCard Icon={ShieldCheck} title="Referensi Terbuka" desc="Sumber eksternal ringan ditampilkan agar kamu bisa mengecek dan memperdalam." gradient="from-teal-500 to-cyan-500" />
             </div>
           </div>
         </section>
 
-        {/* How it works */}
-        <section id="how-it-works" className="py-16 md:py-24 relative">
-          <div className="absolute inset-0 bg-gradient-to-br from-blue-50 via-white to-purple-50/30 dark:from-blue-950/20 dark:via-black dark:to-purple-950/20" />
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 relative">
-            <div className="text-center mb-12">
-              <div className="inline-flex items-center gap-2 rounded-full border border-blue-200/60 px-4 py-1.5 text-xs font-semibold text-blue-700 bg-gradient-to-r from-blue-50 to-cyan-50/80 shadow-sm dark:border-blue-500/40 dark:text-blue-300 dark:from-blue-500/10 dark:to-cyan-500/10 backdrop-blur-sm mb-4">
-                <Sparkles className="h-4 w-4" />
-                Langkah Mudah
-              </div>
-              <h2 className="text-3xl md:text-4xl font-extrabold bg-gradient-to-r from-slate-900 to-slate-700 bg-clip-text text-transparent dark:from-white dark:to-neutral-300">
-                Alur Belajar
+        {/* Features */}
+        <section id="features" className="py-24 md:py-32 bg-white dark:bg-black">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6">
+            <div className="text-center mb-16">
+              <h2 className="text-3xl md:text-4xl font-bold text-slate-900 dark:text-white mb-4">
+                Fitur Utama
               </h2>
-              <p className="mt-3 text-base text-slate-600 dark:text-neutral-300 max-w-xl mx-auto">
-                Empat langkah sederhana untuk mencapai target belajarmu dengan efektif
+              <p className="text-lg text-slate-600 dark:text-slate-400 max-w-2xl mx-auto">
+                Platform pembelajaran AI dengan pendekatan terstruktur dan terukur
               </p>
             </div>
-            <ol className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-              <StepCard no={1} title="Buat Roadmap" body="Masukkan topik/tujuan. Sistem menyusun milestone dan subbab yang relevan." color="blue" />
-              <StepCard no={2} title="Baca per Subbab" body="Materi ringkas + poin inti. Prefetch membuat navigasi maju terasa instan." color="purple" />
-              <StepCard no={3} title="Tanya Owi" body="Asisten terhubung ke materi aktif. Jawaban ringkas dan sesuai konteks." color="orange" />
-              <StepCard no={4} title="Uji & Lacak" body="Kuis tiap milestone dan pelacakan progress memastikan belajar terarah." color="green" />
+            
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+              <FeatureCard 
+                Icon={Map} 
+                title="Roadmap Adaptif" 
+                desc="Buat roadmap multi-milestone yang disesuaikan dengan level dan tujuan belajarmu secara otomatis." 
+              />
+              <FeatureCard 
+                Icon={Layers} 
+                title="Materi Incremental" 
+                desc="Materi ringkas per subbab yang dihasilkan on-demand untuk akses cepat dan efisien." 
+              />
+              <FeatureCard 
+                Icon={Brain} 
+                title="Asisten Kontekstual" 
+                desc="Tanya Owi, asisten AI yang memahami materi aktifmu tanpa perlu mengirim ulang konteks." 
+              />
+              <FeatureCard 
+                Icon={BookOpen} 
+                title="Quiz & Flashcards" 
+                desc="Uji pemahaman per milestone dengan multiple choice dan flashcards interaktif." 
+              />
+              <FeatureCard 
+                Icon={Target} 
+                title="Progress Tracking" 
+                desc="Lanjut ke tahap berikutnya setelah menyelesaikan materi dan kuis sebelumnya." 
+              />
+              <FeatureCard 
+                Icon={ShieldCheck} 
+                title="Referensi Terbuka" 
+                desc="Sumber eksternal ditampilkan transparan agar kamu bisa mengecek dan memperdalam." 
+              />
+            </div>
+          </div>
+        </section>
+
+        {/* How it Works */}
+        <section id="how-it-works" className="py-24 md:py-32 bg-gradient-to-b from-blue-50 to-white dark:from-blue-950/20 dark:to-black">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6">
+            <div className="text-center mb-16">
+              <h2 className="text-3xl md:text-4xl font-bold text-slate-900 dark:text-white mb-4">
+                Cara Kerja
+              </h2>
+              <p className="text-lg text-slate-600 dark:text-slate-400 max-w-2xl mx-auto">
+                Empat langkah sederhana untuk mencapai target belajar dengan efektif
+              </p>
+            </div>
+            
+            <ol className="grid md:grid-cols-2 lg:grid-cols-4 gap-8 relative">
+              <StepCard 
+                no={1} 
+                title="Buat Roadmap" 
+                body="Masukkan topik atau tujuan belajar. Sistem menyusun milestone dan subbab relevan secara otomatis."
+                image="/assets/step/step-1.webp"
+              />
+              <StepCard 
+                no={2} 
+                title="Baca Materi" 
+                body="Konsumsi materi ringkas per subbab dengan poin-poin inti yang jelas dan terstruktur."
+                image="/assets/step/step-2.webp"
+              />
+              <StepCard 
+                no={3} 
+                title="Tanya Owi" 
+                body="Asisten AI terhubung ke materi aktif siap menjawab pertanyaanmu dengan konteks yang tepat."
+                image="/assets/step/step-3.webp"
+              />
+              <StepCard 
+                no={4} 
+                title="Uji Pemahaman" 
+                body="Kerjakan kuis tiap milestone dan lacak progress untuk memastikan belajar terarah."
+                image="/assets/step/step-4.webp"
+              />
             </ol>
           </div>
         </section>
 
-        {/* Callout */}
-        <section className="py-16 md:py-20">
+        {/* Benefits */}
+        <section className="py-24 md:py-32 bg-white dark:bg-black">
           <div className="max-w-6xl mx-auto px-4 sm:px-6">
-            <div className="relative rounded-3xl border border-slate-200/70 bg-gradient-to-br from-slate-50 via-white to-blue-50/40 p-8 md:p-10 shadow-xl overflow-hidden dark:border-white/10 dark:from-slate-900/50 dark:via-black dark:to-blue-950/30">
-              {/* Decorative blobs */}
-              <div className="absolute -top-24 -right-24 w-64 h-64 bg-gradient-to-br from-blue-400/20 to-purple-400/20 rounded-full blur-3xl" />
-              <div className="absolute -bottom-24 -left-24 w-64 h-64 bg-gradient-to-tr from-purple-400/20 to-pink-400/20 rounded-full blur-3xl" />
-              
-              <div className="relative flex flex-col md:flex-row items-center gap-6">
-                <div className="flex-1 text-center md:text-left">
-                  <h3 className="text-2xl md:text-3xl font-extrabold bg-gradient-to-r from-slate-900 to-blue-800 bg-clip-text text-transparent dark:from-white dark:to-blue-200">
-                    Siap mulai langkah pertama?
+            <div className="text-center mb-16">
+              <h2 className="text-3xl md:text-4xl font-bold text-slate-900 dark:text-white mb-4">
+                Mengapa Next Step?
+              </h2>
+              <p className="text-lg text-slate-600 dark:text-slate-400 max-w-2xl mx-auto">
+                Belajar yang lebih terstruktur dengan panduan AI yang personal
+              </p>
+            </div>
+
+            <div className="space-y-24">
+              {/* Benefit 1 */}
+              <div className="grid lg:grid-cols-2 gap-12 items-center">
+                <div>
+                  <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-blue-100 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 text-sm mb-6">
+                    <Layers className="h-4 w-4" />
+                    Pembelajaran Bertahap
+                  </div>
+                  <h3 className="text-2xl md:text-3xl font-bold text-slate-900 dark:text-white mb-4">
+                    Materi yang mudah dicerna
                   </h3>
-                  <p className="mt-3 text-base text-slate-600 dark:text-neutral-300 max-w-lg">
-                    Bangun rencana belajar personalmu sekarang dan capai target yang spesifik dengan panduan AI yang terarah.
+                  <p className="text-lg text-slate-600 dark:text-slate-400 mb-8 leading-relaxed">
+                    Setiap subbab disajikan dalam bentuk ringkas dengan poin-poin inti yang jelas. Fokus pada satu konsep di satu waktu tanpa kewalahan informasi.
                   </p>
+                  <ul className="space-y-4">
+                    <li className="flex items-start gap-3">
+                      <div className="flex-shrink-0 w-6 h-6 rounded-full bg-blue-600 dark:bg-blue-500 flex items-center justify-center mt-1">
+                        <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                        </svg>
+                      </div>
+                      <span className="text-slate-700 dark:text-slate-300">Navigasi instan dengan prefetching cerdas</span>
+                    </li>
+                    <li className="flex items-start gap-3">
+                      <div className="flex-shrink-0 w-6 h-6 rounded-full bg-blue-600 dark:bg-blue-500 flex items-center justify-center mt-1">
+                        <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                        </svg>
+                      </div>
+                      <span className="text-slate-700 dark:text-slate-300">Mindmap visual untuk gambaran menyeluruh</span>
+                    </li>
+                    <li className="flex items-start gap-3">
+                      <div className="flex-shrink-0 w-6 h-6 rounded-full bg-blue-600 dark:bg-blue-500 flex items-center justify-center mt-1">
+                        <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                        </svg>
+                      </div>
+                      <span className="text-slate-700 dark:text-slate-300">Sumber referensi untuk eksplorasi lebih dalam</span>
+                    </li>
+                  </ul>
                 </div>
-                <div className="flex flex-col sm:flex-row items-center gap-4">
-                  <StartLearningCTA className="group rounded-xl bg-gradient-to-r from-slate-900 to-slate-700 px-6 py-3 text-base font-semibold text-white shadow-lg hover:shadow-xl hover:scale-105 transition-all duration-200 dark:from-blue-600 dark:to-blue-500 flex items-center gap-2" />
-                  <Link href="/dashboard/browse" className="group rounded-xl border-2 border-slate-300 px-6 py-3 text-base font-semibold text-slate-700 hover:bg-white hover:border-slate-400 transition-all dark:border-white/20 dark:text-neutral-200 dark:hover:bg-white/10 dark:hover:border-white/30 flex items-center gap-2">
-                    <MessageSquare className="h-5 w-5" /> 
-                    Jelajahi Publik
-                  </Link>
+                <div className="relative lg:order-last">
+                  <div className="rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900/50 overflow-hidden h-full flex flex-col">
+                    {/* Image Header */}
+                    <div className="relative h-64 bg-gradient-to-br from-blue-500 to-blue-700 dark:from-blue-800 dark:to-blue-950">
+                      <Image
+                        src="/assets/step/step-2.webp"
+                        alt="Materi Pembelajaran"
+                        fill
+                        className="object-cover"
+                        sizes="(max-width: 1024px) 100vw, 50vw"
+                      />
+                      {/* Icon badge - bottom left */}
+                      <div className="absolute bottom-0 left-0">
+                        <div className="px-5 py-4 bg-white/20 dark:bg-black/30 backdrop-blur-md border-t border-r border-white/30 dark:border-white/10 shadow-2xl rounded-tr-2xl">
+                          <BookOpen className="h-8 w-8 text-white drop-shadow-lg" />
+                        </div>
+                      </div>
+                    </div>
+                    {/* Content */}
+                    <div className="p-8 flex-1">
+                      <p className="text-lg text-slate-900 dark:text-white mb-3">
+                        Dari roadmap langsung ke materi
+                      </p>
+                      <p className="text-slate-600 dark:text-slate-400">
+                        Setiap milestone punya materi terstruktur yang langsung bisa dipelajari tanpa mencari sendiri.
+                      </p>
+                    </div>
+                  </div>
                 </div>
               </div>
+
+              {/* Benefit 2 */}
+              <div className="grid lg:grid-cols-2 gap-12 items-center">
+                <div className="relative">
+                  <div className="rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900/50 overflow-hidden h-full flex flex-col">
+                    {/* Image Header */}
+                    <div className="relative h-64 bg-gradient-to-br from-blue-500 to-blue-700 dark:from-blue-800 dark:to-blue-950">
+                      <Image
+                        src="/assets/step/step-3.webp"
+                        alt="AI Assistant"
+                        fill
+                        className="object-cover"
+                        sizes="(max-width: 1024px) 100vw, 50vw"
+                      />
+                      {/* Icon badge - bottom left */}
+                      <div className="absolute bottom-0 left-0">
+                        <div className="px-5 py-4 bg-white/20 dark:bg-black/30 backdrop-blur-md border-t border-r border-white/30 dark:border-white/10 shadow-2xl rounded-tr-2xl">
+                          <MessageSquare className="h-8 w-8 text-white drop-shadow-lg" />
+                        </div>
+                      </div>
+                    </div>
+                    {/* Content */}
+                    <div className="p-8 flex-1">
+                      <p className="text-lg text-slate-900 dark:text-white mb-3">
+                        Tanya tanpa kirim konteks berulang
+                      </p>
+                      <p className="text-slate-600 dark:text-slate-400">
+                        Asisten AI yang sudah tahu materi yang sedang kamu pelajari—langsung tanya, langsung dijawab.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+                <div>
+                  <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-blue-100 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 text-sm mb-6">
+                    <Brain className="h-4 w-4" />
+                    Asisten Kontekstual
+                  </div>
+                  <h3 className="text-2xl md:text-3xl font-bold text-slate-900 dark:text-white mb-4">
+                    AI yang paham konteksmu
+                  </h3>
+                  <p className="text-lg text-slate-600 dark:text-slate-400 mb-8 leading-relaxed">
+                    Owi terhubung langsung ke materi yang sedang kamu baca. Tidak perlu copy-paste atau kirim konteks berulang kali—cukup tanya saja.
+                  </p>
+                  <ul className="space-y-4">
+                    <li className="flex items-start gap-3">
+                      <div className="flex-shrink-0 w-6 h-6 rounded-full bg-blue-600 dark:bg-blue-500 flex items-center justify-center mt-1">
+                        <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                        </svg>
+                      </div>
+                      <span className="text-slate-700 dark:text-slate-300">Jawaban ringkas sesuai materi aktif</span>
+                    </li>
+                    <li className="flex items-start gap-3">
+                      <div className="flex-shrink-0 w-6 h-6 rounded-full bg-blue-600 dark:bg-blue-500 flex items-center justify-center mt-1">
+                        <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                        </svg>
+                      </div>
+                      <span className="text-slate-700 dark:text-slate-300">Bubble assistant selalu siap di samping konten</span>
+                    </li>
+                    <li className="flex items-start gap-3">
+                      <div className="flex-shrink-0 w-6 h-6 rounded-full bg-blue-600 dark:bg-blue-500 flex items-center justify-center mt-1">
+                        <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                        </svg>
+                      </div>
+                      <span className="text-slate-700 dark:text-slate-300">Powered by GitHub Models untuk akurasi</span>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+
+              {/* Benefit 3 */}
+              <div className="grid lg:grid-cols-2 gap-12 items-center">
+                <div>
+                  <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-blue-100 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 text-sm mb-6">
+                    <Target className="h-4 w-4" />
+                    Sistem Gating
+                  </div>
+                  <h3 className="text-2xl md:text-3xl font-bold text-slate-900 dark:text-white mb-4">
+                    Progress yang terukur
+                  </h3>
+                  <p className="text-lg text-slate-600 dark:text-slate-400 mb-8 leading-relaxed">
+                    Sistem gating memastikan pemahaman sebelum lanjut ke tahap berikutnya. Selesaikan materi dan kuis untuk unlock konten selanjutnya.
+                  </p>
+                  <ul className="space-y-4">
+                    <li className="flex items-start gap-3">
+                      <div className="flex-shrink-0 w-6 h-6 rounded-full bg-blue-600 dark:bg-blue-500 flex items-center justify-center mt-1">
+                        <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                        </svg>
+                      </div>
+                      <span className="text-slate-700 dark:text-slate-300">Quiz dan matching game untuk tiap milestone</span>
+                    </li>
+                    <li className="flex items-start gap-3">
+                      <div className="flex-shrink-0 w-6 h-6 rounded-full bg-blue-600 dark:bg-blue-500 flex items-center justify-center mt-1">
+                        <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                        </svg>
+                      </div>
+                      <span className="text-slate-700 dark:text-slate-300">Flashcards untuk refresh materi dengan cepat</span>
+                    </li>
+                    <li className="flex items-start gap-3">
+                      <div className="flex-shrink-0 w-6 h-6 rounded-full bg-blue-600 dark:bg-blue-500 flex items-center justify-center mt-1">
+                        <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                        </svg>
+                      </div>
+                      <span className="text-slate-700 dark:text-slate-300">Dashboard pelacakan progress keseluruhan</span>
+                    </li>
+                  </ul>
+                </div>
+                <div className="relative lg:order-last">
+                  <div className="rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900/50 overflow-hidden h-full flex flex-col">
+                    {/* Image Header */}
+                    <div className="relative h-64 bg-gradient-to-br from-blue-500 to-blue-700 dark:from-blue-800 dark:to-blue-950">
+                      <Image
+                        src="/assets/step/step-4.webp"
+                        alt="Progress Tracking"
+                        fill
+                        className="object-cover"
+                        sizes="(max-width: 1024px) 100vw, 50vw"
+                      />
+                      {/* Icon badge - bottom left */}
+                      <div className="absolute bottom-0 left-0">
+                        <div className="px-5 py-4 bg-white/20 dark:bg-black/30 backdrop-blur-md border-t border-r border-white/30 dark:border-white/10 shadow-2xl rounded-tr-2xl">
+                          <Target className="h-8 w-8 text-white drop-shadow-lg" />
+                        </div>
+                      </div>
+                    </div>
+                    {/* Content */}
+                    <div className="p-8 flex-1">
+                      <p className="text-lg text-slate-900 dark:text-white mb-3">
+                        Belajar secara progresif
+                      </p>
+                      <p className="text-slate-600 dark:text-slate-400">
+                        Tidak bisa loncat materi sebelum menguasai dasar-dasarnya terlebih dahulu dengan sistem unlock otomatis.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* FAQ */}
+        <section className="py-24 md:py-32 bg-gradient-to-b from-white to-slate-50 dark:from-black dark:to-slate-900/50">
+          <div className="max-w-4xl mx-auto px-4 sm:px-6">
+            <div className="text-center mb-16">
+              <h2 className="text-3xl md:text-4xl font-bold text-slate-900 dark:text-white mb-4">
+                Pertanyaan Umum
+              </h2>
+              <p className="text-lg text-slate-600 dark:text-slate-400">
+                Temukan jawaban untuk pertanyaan yang sering diajukan
+              </p>
+            </div>
+
+            <div className="space-y-4">
+              <FAQItem 
+                question="Apa itu Next Step?"
+                answer="Next Step adalah platform pembelajaran berbasis AI yang membantu kamu membuat rencana belajar personal. Dengan roadmap terstruktur, materi bertahap, asisten AI kontekstual, dan sistem tracking progress, kamu bisa belajar lebih terarah dan efektif."
+              />
+              <FAQItem 
+                question="Bagaimana cara kerja roadmap adaptif?"
+                answer="Kamu cukup masukkan topik atau tujuan belajar, kemudian sistem AI kami (powered by Google Gemini) akan menyusun roadmap multi-milestone yang disesuaikan dengan kebutuhanmu. Setiap milestone dipecah menjadi subbab-subbab yang terstruktur dan mudah dipelajari."
+              />
+              <FAQItem 
+                question="Apakah saya bisa loncat ke materi selanjutnya?"
+                answer="Tidak. Next Step menggunakan sistem gating untuk memastikan pemahaman yang solid. Kamu harus menyelesaikan materi dan kuis di milestone sebelumnya untuk unlock konten selanjutnya. Ini memastikan belajar yang progresif dan terukur."
+              />
+              <FAQItem 
+                question="Apa itu Owi dan bagaimana cara kerjanya?"
+                answer="Owi adalah asisten AI kontekstual yang terhubung langsung ke materi yang sedang kamu pelajari. Kamu tidak perlu copy-paste atau kirim konteks berulang kali—cukup tanya, dan Owi siap memberikan jawaban ringkas yang sesuai dengan materi aktifmu. Powered by GitHub Models untuk response yang akurat."
+              />
+              <FAQItem 
+                question="Apakah Next Step gratis?"
+                answer="Ya, Next Step dapat digunakan secara gratis dengan fitur-fitur utama seperti pembuatan roadmap, akses materi, asisten Owi, kuis, dan flashcards. Kamu bisa langsung mulai belajar tanpa biaya."
+              />
+              <FAQItem 
+                question="Dari mana sumber materi pembelajaran?"
+                answer="Materi dihasilkan oleh AI (Google Gemini & LangChain) dengan referensi ke sumber-sumber eksternal yang kredibel. Kami menampilkan sumber referensi secara transparan agar kamu bisa mengecek dan memperdalam materi dari sumber aslinya."
+              />
+              <FAQItem 
+                question="Apakah saya bisa membuat roadmap untuk topik apa saja?"
+                answer="Ya! Next Step fleksibel dan dapat membuat roadmap untuk berbagai topik pembelajaran—mulai dari programming, design, marketing, hingga skill personal development. Sistem AI kami akan menyesuaikan struktur roadmap dengan topik yang kamu pilih."
+              />
+              <FAQItem 
+                question="Bagaimana cara melacak progress belajar saya?"
+                answer="Setiap roadmap memiliki dashboard progress tracking yang menampilkan milestone mana yang sudah selesai, sedang dikerjakan, atau masih terkunci. Kamu juga bisa melihat hasil kuis dan statistik pembelajaran untuk mengukur perkembanganmu."
+              />
+            </div>
+          </div>
+        </section>
+
+        {/* CTA */}
+        <section className="py-24 md:py-32 bg-gradient-to-b from-blue-600 to-blue-700 dark:from-blue-900 dark:to-blue-950">
+          <div className="max-w-4xl mx-auto px-4 sm:px-6 text-center">
+            <h2 className="text-3xl md:text-4xl font-bold text-white mb-6">
+              Siap mulai langkah pertama?
+            </h2>
+            <p className="text-lg text-blue-100 mb-10 max-w-2xl mx-auto">
+              Bangun rencana belajar personalmu sekarang dan capai target dengan panduan AI yang terarah
+            </p>
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+              <StartLearningCTA className="px-8 py-4 bg-white text-blue-700 rounded-xl font-medium hover:bg-blue-50 transition-colors shadow-lg" />
+              <Link 
+                href="/dashboard/browse" 
+                className="px-8 py-4 bg-blue-500 text-white rounded-xl font-medium hover:bg-blue-400 transition-colors border-2 border-blue-400"
+              >
+                Jelajahi Roadmap Publik
+              </Link>
             </div>
           </div>
         </section>
@@ -197,55 +587,96 @@ export default function Page() {
   );
 }
 
-function FeatureCard({ Icon, title, desc, gradient }: { Icon: React.ElementType; title: string; desc: string; gradient: string }) {
+function FeatureCard({ Icon, title, desc }: { Icon: React.ElementType; title: string; desc: string }) {
   return (
-    <div className="group relative rounded-2xl border border-slate-200/70 bg-white p-6 shadow-sm transition-all duration-300 hover:shadow-xl hover:-translate-y-1 dark:border-white/10 dark:bg-slate-900/50 overflow-hidden">
-      {/* Gradient accent on hover */}
-      <div className={`absolute inset-0 bg-gradient-to-br ${gradient} opacity-0 group-hover:opacity-5 transition-opacity duration-300`} />
-      
-      <div className="relative">
-        <div className={`inline-flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br ${gradient} shadow-lg`}>
-          <Icon className="h-6 w-6 text-white" />
-        </div>
-        <h3 className="mt-4 text-base font-bold text-slate-900 dark:text-white">{title}</h3>
-        <p className="mt-2 text-sm text-slate-600 leading-relaxed dark:text-neutral-400">{desc}</p>
+    <div className="group rounded-2xl border border-slate-200 bg-white p-8 transition-all duration-300 hover:border-blue-300 hover:shadow-lg dark:border-slate-800 dark:bg-slate-900/50 dark:hover:border-blue-700">
+      <div className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-blue-600 dark:bg-blue-500 mb-6">
+        <Icon className="h-6 w-6 text-white" />
       </div>
-      
-      {/* Animated border on hover */}
-      <div className={`absolute inset-0 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-gradient-to-br ${gradient} blur-xl -z-10`} />
+      <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-3">{title}</h3>
+      <p className="text-slate-600 dark:text-slate-400 leading-relaxed">{desc}</p>
     </div>
   );
 }
 
-const colorMap = {
-  blue: 'from-blue-600 to-cyan-600',
-  purple: 'from-purple-600 to-pink-600',
-  orange: 'from-orange-600 to-red-600',
-  green: 'from-green-600 to-emerald-600',
-};
-
-function StepCard({ no, title, body, color }: { no: number; title: string; body: string; color: keyof typeof colorMap }) {
-  const gradient = colorMap[color];
-  
+function StepCard({ no, title, body, image }: { no: number; title: string; body: string; image?: string }) {
   return (
-    <li className="group relative rounded-2xl border border-slate-200/70 bg-white p-6 shadow-sm transition-all duration-300 hover:shadow-xl hover:-translate-y-1 dark:border-white/10 dark:bg-slate-900/50 overflow-hidden">
-      {/* Decorative gradient */}
-      <div className={`absolute inset-0 bg-gradient-to-br ${gradient} opacity-0 group-hover:opacity-5 transition-opacity duration-300`} />
-      
-      <div className="relative">
-        <div className={`inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br ${gradient} text-white text-xl font-extrabold shadow-lg`}>
-          {no}
+    <li className="group relative rounded-2xl border border-slate-200 bg-white transition-all duration-300 hover:border-blue-300 hover:shadow-lg dark:border-slate-800 dark:bg-slate-900/50 dark:hover:border-blue-700 overflow-hidden">
+      {/* Image Header with Overlay */}
+      <div className="relative h-48 overflow-hidden bg-gradient-to-br from-blue-500 to-blue-700 dark:from-blue-800 dark:to-blue-950">
+        {image && (
+          <Image
+            src={image}
+            alt={title}
+            fill
+            className="object-cover transition-transform duration-300 group-hover:scale-105"
+            sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 25vw"
+          />
+        )}
+        
+        {/* Abstract pattern overlay */}
+        <div className="absolute inset-0 opacity-20">
+          <div className="absolute top-0 right-0 w-32 h-32 bg-white rounded-full blur-3xl -translate-y-1/2 translate-x-1/2"></div>
+          <div className="absolute bottom-0 left-0 w-40 h-40 bg-blue-300 rounded-full blur-3xl translate-y-1/2 -translate-x-1/2"></div>
         </div>
-        <h4 className="mt-4 text-base font-bold text-slate-900 dark:text-white">{title}</h4>
-        <p className="mt-2 text-sm text-slate-600 leading-relaxed dark:text-neutral-300">{body}</p>
+        
+        {/* Glass blur badge for number - bottom left corner */}
+        <div className="absolute bottom-0 left-0">
+          <div className="px-6 py-4 bg-white/20 dark:bg-black/30 backdrop-blur-md border-t border-r border-white/30 dark:border-white/10 shadow-2xl rounded-tr-2xl">
+            <span className="text-3xl font-bold text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.3)]">
+              {no}
+            </span>
+          </div>
+        </div>
       </div>
       
-      {/* Arrow connector (except last item) */}
+      {/* Content */}
+      <div className="p-8">
+        <h4 className="text-xl font-bold text-slate-900 dark:text-white mb-3">{title}</h4>
+        <p className="text-slate-600 dark:text-slate-400 leading-relaxed">{body}</p>
+      </div>
+      
+      {/* Arrow connector */}
       {no < 4 && (
-        <div className="hidden lg:block absolute top-1/2 -right-3 z-10">
-          <ArrowRight className="h-6 w-6 text-slate-300 dark:text-slate-700" />
+        <div className="hidden lg:block absolute top-1/2 -translate-y-1/2 -right-6 z-20">
+          <div className="bg-white dark:bg-black p-1.5 rounded-full shadow-md">
+            <ArrowRight className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+          </div>
         </div>
       )}
     </li>
+  );
+}
+
+function FAQItem({ question, answer }: { question: string; answer: string }) {
+  const [isOpen, setIsOpen] = useState(false);
+
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900/50 overflow-hidden">
+      <button
+        onClick={() => setIsOpen(!isOpen)}
+        className="w-full px-6 py-5 flex items-center justify-between text-left hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
+      >
+        <span className="text-lg font-medium text-slate-900 dark:text-white pr-4">
+          {question}
+        </span>
+        <ChevronDown 
+          className={`h-5 w-5 text-blue-600 dark:text-blue-400 flex-shrink-0 transition-transform duration-300 ${
+            isOpen ? 'rotate-180' : ''
+          }`}
+        />
+      </button>
+      <div 
+        className={`overflow-hidden transition-all duration-300 ${
+          isOpen ? 'max-h-96' : 'max-h-0'
+        }`}
+      >
+        <div className="px-6 pb-5 pt-2">
+          <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
+            {answer}
+          </p>
+        </div>
+      </div>
+    </div>
   );
 }

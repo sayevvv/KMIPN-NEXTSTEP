@@ -131,7 +131,7 @@ export default function HologyInfoButton() {
                         <Sparkles className="h-4 w-4 text-blue-600 dark:text-sky-400" /> Made By
                       </h3>
                       <div className="mt-3 text-center">
-                        <span className={`${space.className} text-xl font-bold tracking-tight bg-gradient-to-r from-blue-700 via-blue-600 to-sky-500 bg-clip-text text-transparent`}> - LoginSek - </span>
+                        <span className={`${space.className} text-xl font-bold tracking-tight bg-gradient-to-r from-blue-700 via-blue-600 to-sky-500 bg-clip-text text-transparent`}> - 19Million - </span>
                       </div>
                       <div className="mt-6 grid gap-6 md:grid-cols-3">
                         {[
