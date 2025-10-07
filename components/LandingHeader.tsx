@@ -52,11 +52,19 @@ export default function LandingHeader() {
           <Link href="/" className="pl-4 pr-2 flex items-center overflow-visible select-none">
             <div className="origin-left -my-1">
               <Image
-                src={'/logo/logolearnup.webp'}
-                alt="LearnUp"
+                src={'/logo/logonextstep.png?v=4'}
+                alt="Next Step"
                 width={120}
                 height={24}
-                className="h-6 w-auto"
+                className="h-6 w-auto dark:hidden"
+                priority
+              />
+              <Image
+                src={'/logo/logonextstep_white.png?v=4'}
+                alt="Next Step"
+                width={120}
+                height={24}
+                className="h-6 w-auto hidden dark:block"
                 priority
               />
             </div>

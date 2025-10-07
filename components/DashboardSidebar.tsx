@@ -101,11 +101,20 @@ export default function DashboardSidebar() {
       <div className={`flex w-full ${expanded ? 'items-center' : 'items-center'} justify-between`}>
         <Link href="/" title="Beranda" className={`${expanded ? 'flex items-center gap-2' : ''}`}>
           <Image
-            src={'/logo/logolearnup.webp'}
-            alt='LearnUp'
+            src={'/logo/logonextstep.png?v=4'}
+            alt='Next Step'
             width={120}
             height={24}
             priority
+            className="dark:hidden"
+          />
+          <Image
+            src={'/logo/logonextstep_white.png?v=4'}
+            alt='Next Step'
+            width={120}
+            height={24}
+            priority
+            className="hidden dark:block"
           />
         </Link>
       </div>
