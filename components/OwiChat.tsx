@@ -1,5 +1,5 @@
 "use client";
-import React, { FormEvent, useCallback, useRef, useEffect } from 'react';
+import React, { FormEvent, useCallback, useRef, useEffect, useState } from 'react';
 import Image from 'next/image';
 import { Send } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -23,12 +23,19 @@ interface OwiChatProps {
 
 const DEFAULT_MAX = 500;
 
+const AI_THINKING = [
+  'Menganalisis instruksi terakhirmu…',
+  'Memetakan perubahan roadmap terbaik…',
+  'Menilai dampak ke milestone lain…',
+  'Memilih referensi yang paling relevan…'
+] as const;
+
 const AssistantBubble = ({ content, mascotSrc }: { content: string; mascotSrc: string }) => (
   <div className="flex w-full justify-start">
     <div className="mr-2 mt-0.5 flex-shrink-0">
   <Image src={mascotSrc} alt="Owi" width={24} height={24} className="w-6 h-6 rounded-full ring-1 ring-slate-300 object-cover" />
     </div>
-    <div className="max-w-[80%] rounded-2xl rounded-bl-md bg-slate-100 text-slate-800 px-3 py-2 text-sm whitespace-pre-wrap shadow-sm">
+    <div className="max-w-[80%] rounded-2xl rounded-bl-md bg-[#dbeafe] dark:bg-[#dbeafe] text-slate-900 px-4 py-3 text-sm whitespace-pre-wrap shadow-sm border border-[#bfdbfe]">
       {content}
     </div>
   </div>
@@ -36,7 +43,7 @@ const AssistantBubble = ({ content, mascotSrc }: { content: string; mascotSrc: s
 
 const UserBubble = ({ content }: { content: string }) => (
   <div className="flex w-full justify-end">
-    <div className="max-w-[80%] rounded-2xl rounded-br-md bg-blue-600 text-white px-3 py-2 text-sm whitespace-pre-wrap shadow-sm">
+    <div className="max-w-[80%] rounded-2xl rounded-br-md bg-[#bfdbfe] dark:bg-[#bfdbfe] text-slate-900 px-4 py-3 text-sm whitespace-pre-wrap shadow-sm border border-[#93c5fd]">
       {content}
     </div>
   </div>
@@ -46,6 +53,7 @@ export function OwiChat({ messages, input, onInputChange, onSend, disabled, maxL
   const formRef = useRef<HTMLFormElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
+  const [thoughtIndex, setThoughtIndex] = useState(0);
 
   // Auto-scroll ketika pesan baru muncul
   useEffect(() => {
@@ -53,6 +61,18 @@ export function OwiChat({ messages, input, onInputChange, onSend, disabled, maxL
     if (!el) return;
     try { el.scrollTop = el.scrollHeight; } catch {}
   }, [messages, loading]);
+
+  useEffect(() => {
+    if (!loading) {
+      setThoughtIndex(0);
+      return;
+    }
+    setThoughtIndex(0);
+    const id = window.setInterval(() => {
+      setThoughtIndex((prev) => (prev + 1) % AI_THINKING.length);
+    }, 2800);
+    return () => window.clearInterval(id);
+  }, [loading]);
 
   const handleSubmit = useCallback(async (e: FormEvent) => {
     e.preventDefault();
@@ -68,7 +88,7 @@ export function OwiChat({ messages, input, onInputChange, onSend, disabled, maxL
 
   return (
     <div className="flex flex-col h-full">
-      <div ref={listRef} className="flex-1 overflow-y-auto px-1 py-3 space-y-2">
+  <div ref={listRef} className="flex-1 overflow-y-auto px-2 py-4 space-y-4">
         {messages.length === 0 && !loading ? (
           <div className="text-xs text-slate-500 dark:text-slate-400">Ketik instruksi, misal: &quot;Tambahkan milestone untuk interview&quot; atau &quot;Selesaikan dalam 6 minggu&quot;.</div>
         ) : (
@@ -79,11 +99,14 @@ export function OwiChat({ messages, input, onInputChange, onSend, disabled, maxL
         )}
         {loading && (
           <div className="flex justify-start">
-            <div className="bg-slate-100 text-slate-800 rounded-2xl rounded-bl-md px-3 py-2 text-sm shadow-sm">
+            <div className="bg-[#dbeafe] dark:bg-[#dbeafe] text-slate-900 rounded-2xl rounded-bl-md px-4 py-3 text-sm shadow-sm border border-[#bfdbfe] flex flex-col gap-2">
               <span className="inline-flex gap-1">
-                <span className="size-1.5 rounded-full bg-slate-500 animate-pulse" />
-                <span className="size-1.5 rounded-full bg-slate-500 animate-pulse [animation-delay:120ms]" />
-                <span className="size-1.5 rounded-full bg-slate-500 animate-pulse [animation-delay:240ms]" />
+                <span className="size-1.5 rounded-full bg-slate-500/80 animate-pulse" />
+                <span className="size-1.5 rounded-full bg-slate-500/80 animate-pulse [animation-delay:120ms]" />
+                <span className="size-1.5 rounded-full bg-slate-500/80 animate-pulse [animation-delay:240ms]" />
+              </span>
+              <span className="ai-thought-text text-[11px] font-medium text-transparent bg-clip-text">
+                {AI_THINKING[thoughtIndex] ?? AI_THINKING[0]}
               </span>
             </div>
           </div>
@@ -110,6 +133,18 @@ export function OwiChat({ messages, input, onInputChange, onSend, disabled, maxL
       <div className="pt-1 pb-2 flex justify-end pr-1">
         <span className="text-[10px] text-slate-400 select-none">{input.length}/{maxLength}</span>
       </div>
+      <style jsx>{`
+        @keyframes ai-thought-shimmer {
+          0% { background-position: 0% 50%; }
+          50% { background-position: 100% 50%; }
+          100% { background-position: 0% 50%; }
+        }
+        .ai-thought-text {
+          background-image: linear-gradient(90deg, #6b7280, #d1d5db, #6b7280);
+          background-size: 200% 100%;
+          animation: ai-thought-shimmer 3.2s ease-in-out infinite;
+        }
+      `}</style>
     </div>
   );
 }

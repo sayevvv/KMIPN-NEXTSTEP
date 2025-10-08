@@ -6,6 +6,8 @@
  * Pastikan caller membatasi jumlah hasil agar prompt AI tidak membengkak.
  */
 
+import { ChatGoogleGenerativeAI } from "@langchain/google-genai";
+
 /** Hasil pencarian generik yang diperlukan untuk penyusunan blok referensi AI */
 export interface SearchResultItem {
   title: string;
@@ -14,48 +16,98 @@ export interface SearchResultItem {
   source?: string;
 }
 
+const STATIC_FALLBACK: SearchResultItem[] = [
+  { title: "Wikipedia", link: "https://id.wikipedia.org", snippet: "Fallback sumber umum", source: "fallback" },
+  { title: "MDN Docs", link: "https://developer.mozilla.org", snippet: "Fallback referensi dokumentasi", source: "fallback" },
+  { title: "Khan Academy", link: "https://www.khanacademy.org", snippet: "Fallback materi belajar", source: "fallback" },
+];
+
 /**
  * Melakukan pencarian web (atau fallback) dan mengembalikan daftar hasil terpotong.
  * @param query Kata kunci (harap sudah disanitasi / diringkas oleh caller)
  * @param opts.limit Batas maksimum hasil (default 5, dipangkas ke ≤10 untuk API)
  */
 export async function search(query: string, opts: { limit?: number } = {}): Promise<SearchResultItem[]> {
-  const limit = opts.limit ?? 5;
-  const apiKey = process.env.SERPER_API_KEY;
+  const limit = Math.max(1, Math.min(opts.limit ?? 5, 10));
 
-  if (!apiKey) {
-    // Fallback dummy results (local dev) – caller should filter to top 2-3
-    return [
-      { title: `Informasi terkait: ${query}`, link: 'https://id.wikipedia.org', snippet: 'Wikipedia umum (fallback dev)', source: 'fallback' },
-      { title: 'Belajar Dasar Topik', link: 'https://www.khanacademy.org', snippet: 'Khan Academy (fallback dev)', source: 'fallback' },
-      { title: 'Dokumentasi Resmi', link: 'https://developer.mozilla.org', snippet: 'MDN Docs (fallback dev)', source: 'fallback' },
-    ].slice(0, limit);
+  const geminiResults = await searchWithGemini(query, limit);
+  if (geminiResults.length) {
+    return geminiResults;
   }
 
+  return dedupeResults(STATIC_FALLBACK, limit);
+}
+
+function dedupeResults(items: SearchResultItem[], limit: number): SearchResultItem[] {
+  const seen = new Set<string>();
+  const unique: SearchResultItem[] = [];
+  for (const item of items) {
+    const url = normalizeUrl(item.link);
+    if (!url || seen.has(url)) continue;
+    seen.add(url);
+    unique.push({ ...item, link: url });
+    if (unique.length >= limit) break;
+  }
+  return unique;
+}
+
+function normalizeUrl(url: string | undefined): string | null {
+  if (!url) return null;
   try {
-    const res = await fetch('https://google.serper.dev/search', {
-      method: 'POST',
-      headers: {
-        'X-API-KEY': apiKey,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({ q: query, num: Math.min(limit, 10) })
-    });
-    if (!res.ok) throw new Error('Search API error');
-    const data = await res.json();
-    const organic: any[] = Array.isArray(data.organic) ? data.organic : [];
-    return organic.slice(0, limit).map(item => ({
-      title: item.title || item.link || 'Sumber',
-      link: item.link,
-      snippet: item.snippet,
-      source: item.source || 'web'
-    })).filter(r => !!r.link);
-  } catch (e) {
-    console.error('Search fallback due to error:', e);
-    return [
-      { title: `Informasi terkait: ${query}`, link: 'https://id.wikipedia.org', source: 'fallback' },
-      { title: 'MDN Docs', link: 'https://developer.mozilla.org', source: 'fallback' },
-      { title: 'Khan Academy', link: 'https://www.khanacademy.org', source: 'fallback' },
-    ].slice(0, limit);
+    const parsed = new URL(url.trim());
+    parsed.hash = '';
+    return parsed.toString();
+  } catch {
+    return url.trim() || null;
   }
+}
+
+async function searchWithGemini(query: string, limit: number): Promise<SearchResultItem[]> {
+  const apiKey = process.env.GOOGLE_API_KEY;
+  if (!apiKey) return [];
+  try {
+    const model = new ChatGoogleGenerativeAI({
+      model: 'gemini-2.5-pro',
+      apiKey,
+      temperature: 0.2,
+    });
+    const prompt = `Anda adalah asisten riset yang mencari sumber terpercaya.
+Pertanyaan pengguna: "${query}"
+Kembalikan hanya JSON valid dengan format:
+{"sources":[{"title":"nama sumber","url":"https://...","snippet":"ringkasan 1 kalimat"}]}
+Aturan:
+- Sertakan hanya URL yang benar-benar dapat diakses (hindari placeholder).
+- Prioritaskan situs tepercaya (dokumentasi resmi, universitas, lembaga industri).
+- Hindari mengulang judul atau URL yang sama.
+- Maksimum ${limit} item.`;
+    const response = await model.invoke([{ role: 'user', content: prompt } as any]);
+    const raw = String((response as any)?.content ?? '').trim();
+    const parsed = parseJsonObject(raw);
+    const items = Array.isArray(parsed?.sources) ? parsed.sources : [];
+    const mapped: SearchResultItem[] = items.map((item: any): SearchResultItem => ({
+      title: String(item?.title || '').trim() || 'Sumber',
+      link: String(item?.url || '').trim(),
+      snippet: item?.snippet ? String(item.snippet).trim() : undefined,
+      source: 'gemini'
+    }));
+    const filtered = mapped.filter((entry) => !!entry.link);
+    return dedupeResults(filtered, limit);
+  } catch (e) {
+    console.warn('Gemini search fallback failed:', e);
+    return [];
+  }
+}
+
+function parseJsonObject(text: string): any {
+  try {
+    return JSON.parse(text);
+  } catch {
+    try {
+      const match = text.match(/\{[\s\S]*\}/);
+      if (match) {
+        return JSON.parse(match[0]);
+      }
+    } catch {}
+  }
+  return null;
 }

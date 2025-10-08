@@ -21,6 +21,8 @@ const COMMON_RULES = `OUTPUT HARUS berupa JSON valid sesuai skema tanpa field ta
 KETAT: JANGAN gunakan blok markdown, JANGAN awali dengan \n atau teks lain, JANGAN bungkus dengan \`\`\`. Hanya raw JSON.
 Gunakan Bahasa Indonesia natural kecuali istilah teknis.
 Hindari pengulangan tidak perlu, jangan masukkan label seperti "Body:" atau "Penjelasan:".
+Jangan menyisipkan karakter kontrol (misal newline literal) di dalam string; gunakan \\n untuk baris baru.
+Selalu escape tanda kutip ganda di dalam string.
 `; 
 
 /** Archetype konsep umum (definisi + mekanisme + contoh + ringkasan) */

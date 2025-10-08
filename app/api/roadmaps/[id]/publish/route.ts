@@ -8,10 +8,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/auth.config";
-import { PrismaClient } from "@prisma/client";
 import { assertSameOrigin } from "@/lib/security";
-
-const prisma = new PrismaClient();
+import { prisma } from "@/lib/prisma";
 
 function isMaterialsComplete(content: any): { ready: boolean; reason?: string } {
   try {

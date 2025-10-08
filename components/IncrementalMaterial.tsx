@@ -1,6 +1,9 @@
 "use client";
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState, useRef, useMemo } from 'react';
 import dynamic from 'next/dynamic';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
+import type { Components } from 'react-markdown';
 // Lazy load flashcards to avoid blocking initial material paint
 const FlashcardsInline = dynamic(() => import('@/components/FlashcardsInline'), {
   loading: () => (
@@ -14,30 +17,6 @@ const FlashcardsInline = dynamic(() => import('@/components/FlashcardsInline'), 
 });
 // Removed NextMaterialLink navigation (simplified return link only)
 
-// Helper function to parse inline markdown formatting
-function parseMarkdown(text: string): string {
-  if (!text) return '';
-  
-  let result = text;
-  
-  // Parse **bold** → <strong>
-  result = result.replace(/\*\*([^*]+)\*\*/g, '<strong class="font-bold text-slate-900">$1</strong>');
-  
-  // Parse *italic* → <em>
-  result = result.replace(/\*([^*]+)\*/g, '<em class="italic text-slate-700">$1</em>');
-  
-  // Parse _italic_ → <em>
-  result = result.replace(/_([^_]+)_/g, '<em class="italic text-slate-700">$1</em>');
-  
-  // Parse __bold__ → <strong>
-  result = result.replace(/__([^_]+)__/g, '<strong class="font-bold text-slate-900">$1</strong>');
-  
-  // Parse `code` → <code>
-  result = result.replace(/`([^`]+)`/g, '<code class="px-1.5 py-0.5 bg-slate-100 text-slate-800 rounded text-sm font-mono">$1</code>');
-  
-  return result;
-}
-
 // Remove leading labels like "Body:" or "Penjelasan:" from generated text
 function stripLeadingBodyLabel(text: string): string {
   if (!text) return '';
@@ -48,6 +27,45 @@ function stripLeadingBodyLabel(text: string): string {
   t = t.replace(/^\s*["'`]+\s*(Body|Penjelasan)\s*:?\s*/i, '');
   return t;
 }
+
+function createMarkdownComponents(paragraphClass: string, paragraphTag: 'p' | 'span' = 'p'): Components {
+  const Paragraph: any = paragraphTag === 'span' ? 'span' : 'p';
+  return {
+    p: ({ children }) => <Paragraph className={paragraphClass}>{children}</Paragraph>,
+    strong: ({ children }) => <strong className="font-semibold text-slate-900">{children}</strong>,
+    em: ({ children }) => <em className="italic text-slate-700">{children}</em>,
+  code: ({ inline, className, children, ...props }: any) => {
+      const content = String(children).replace(/\n$/, '');
+      if (inline) {
+        return (
+          <code className="rounded bg-slate-100 px-1.5 py-0.5 text-sm font-mono text-slate-800" {...props}>
+            {content}
+          </code>
+        );
+      }
+      const languageClass = className ? className : '';
+      return (
+        <pre className="mt-4 overflow-x-auto rounded-lg bg-slate-900 text-slate-100 text-sm">
+          <code className={`block px-4 py-3 font-mono ${languageClass}`.trim()} {...props}>
+            {content}
+          </code>
+        </pre>
+      );
+    },
+    ul: ({ children }) => <ul className="mt-3 ml-5 list-disc space-y-1 text-slate-700">{children}</ul>,
+    ol: ({ children }) => <ol className="mt-3 ml-5 list-decimal space-y-1 text-slate-700">{children}</ol>,
+    li: ({ children }) => <li className="leading-6 text-slate-700">{children}</li>,
+    blockquote: ({ children }) => (
+      <blockquote className="border-l-4 border-slate-200 pl-4 italic text-slate-600">{children}</blockquote>
+    ),
+    h2: ({ children }) => <h2 className="mt-6 text-lg font-semibold text-slate-900">{children}</h2>,
+    h3: ({ children }) => <h3 className="mt-4 text-base font-semibold text-slate-900">{children}</h3>,
+    hr: () => <hr className="my-6 border-slate-200" />,
+  } as Components;
+}
+
+const bodyMarkdownComponents = createMarkdownComponents('mb-4 leading-7 text-slate-700 text-justify');
+const pointMarkdownComponents = createMarkdownComponents('font-semibold text-slate-800', 'span');
 
 interface MaterialNode {
   milestoneIndex: number;
@@ -94,6 +112,14 @@ export default function IncrementalMaterial({ roadmapId, m, s, initialMaterial }
   // Keep a ref of the prop initialMaterial to avoid changing dependency array length
   const initialMaterialRef = useRef<MaterialNode | null>(initialMaterial);
   useEffect(() => { initialMaterialRef.current = initialMaterial; }, [initialMaterial]);
+
+  const bodyContent = useMemo(() => stripLeadingBodyLabel(material?.body || '').trim(), [material?.body]);
+  const pointItems = useMemo(() => {
+    if (!Array.isArray(material?.points)) return [] as string[];
+    return (material?.points as string[])
+      .map((p) => String(p ?? '').trim())
+      .filter((p) => p.length > 0);
+  }, [material?.points]);
 
   // Generate current node if missing
   useEffect(() => {
@@ -261,20 +287,29 @@ export default function IncrementalMaterial({ roadmapId, m, s, initialMaterial }
     <article className="mb-10" key={`${roadmapId}-${m}-${s}`}>
   {/* Hero image removed (previously ReaderHeroImageServer) */}
       <h2 className="mt-6 text-lg font-bold text-slate-900">{material.title}</h2>
-      <div 
-        className="mt-2 whitespace-pre-wrap text-slate-700 leading-7"
-        dangerouslySetInnerHTML={{ __html: parseMarkdown(stripLeadingBodyLabel(material.body)) }}
-      />
-      {Array.isArray(material.points) && material.points.length ? (
-        <div className="mt-4">
-          {material.points.map((p: string, pi: number) => (
-            <div 
-              key={pi} 
-              className="font-semibold text-slate-800 mt-3"
-              dangerouslySetInnerHTML={{ __html: parseMarkdown(p) }}
-            />
-          ))}
+      {bodyContent ? (
+        <div className="mt-2">
+          <ReactMarkdown
+            remarkPlugins={[remarkGfm]}
+            components={bodyMarkdownComponents}
+          >
+            {bodyContent}
+          </ReactMarkdown>
         </div>
+      ) : null}
+      {pointItems.length ? (
+        <ul className="mt-4 space-y-2 list-disc list-inside text-slate-800">
+          {pointItems.map((p: string, pi: number) => (
+            <li key={pi} className="leading-6">
+              <ReactMarkdown
+                remarkPlugins={[remarkGfm]}
+                components={pointMarkdownComponents}
+              >
+                {p}
+              </ReactMarkdown>
+            </li>
+          ))}
+        </ul>
       ) : null}
       {/* Sources (Sumber Referensi) */}
       <div className="mt-8 border-t border-slate-200 pt-6">

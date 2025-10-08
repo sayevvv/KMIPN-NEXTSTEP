@@ -7,10 +7,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/auth.config";
-import { PrismaClient } from "@prisma/client";
 import { assertSameOrigin } from "@/lib/security";
-
-const prisma = new PrismaClient();
+import { prisma } from "@/lib/prisma";
 
 export async function GET(_req: NextRequest, ctx: any) {
   const { id } = await (ctx as any).params;

@@ -4,18 +4,46 @@
 
 import LandingHeader from '@/components/LandingHeader';
 import { StartLearningCTA } from '@/components/StartLearningCTA';
+import CardSwap, { Card as SwapCard } from '@/components/ui/CardSwap';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Map, Layers, Brain, BookOpen, Sparkles, Target, ShieldCheck, MessageSquare, ArrowRight, Zap, TrendingUp, ChevronDown } from 'lucide-react';
+import { Map, Layers, Brain, BookOpen, Sparkles, Target, ShieldCheck, MessageSquare, ArrowRight, Zap, TrendingUp, ChevronDown, Phone, Mail, MapPin, Linkedin, Twitter, Youtube, Github } from 'lucide-react';
 import { useState } from 'react';
 
 export default function Page() {
+  const currentYear = new Date().getFullYear();
+  const footerColumns = [
+    {
+      title: 'Produk',
+      items: ['Roadmap Adaptif', 'Materi Incremental', 'Owi Assistant', 'Kuis & Flashcards'],
+    },
+    {
+      title: 'Solusi',
+      items: ['Tim Pembelajaran', 'Bootcamp & Komunitas', 'Perguruan Tinggi', 'Corporate Upskilling'],
+    },
+    {
+      title: 'Sumber Daya',
+      items: ['Dokumentasi', 'Status Layanan', 'Panduan Pricing', 'Changelog'],
+    },
+    {
+      title: 'Perusahaan',
+      items: ['Tentang Next Step', 'Karier', 'Kemitraan', 'Hubungi Kami'],
+    },
+  ];
+  const socialProfiles = [
+    { name: 'LinkedIn', Icon: Linkedin },
+    { name: 'Twitter', Icon: Twitter },
+    { name: 'YouTube', Icon: Youtube },
+    { name: 'GitHub', Icon: Github },
+  ];
+  const complianceLinks = ['Kebijakan Privasi', 'Syarat & Ketentuan', 'Pusat Bantuan'];
+
   return (
     <>
       <LandingHeader />
       <main className="pt-28 overflow-x-hidden">{/* offset for fixed header */}
         {/* Hero */}
-        <section className="relative min-h-[85vh] flex items-center bg-white dark:bg-black">
+  <section className="relative min-h-[85vh] flex items-center overflow-hidden bg-white dark:bg-black">
           {/* Blue mesh gradient from right - partial coverage */}
           <div className="absolute right-0 top-0 bottom-0 w-[60%] -z-10">
             <div className="absolute inset-0 bg-gradient-to-l from-blue-50 via-blue-50/40 to-transparent dark:from-blue-950/30 dark:via-blue-950/10 dark:to-transparent" />
@@ -68,17 +96,113 @@ export default function Page() {
                 </div>
               </div>
 
-              {/* Right: Hero Image */}
-              <div className="py-8 relative animate-fade-in-delay">
-                <div className="relative w-full h-[500px] lg:h-[650px]">
-                  <Image
-                    src="/assets/hero.webp"
-                    alt="Next Step - Platform pembelajaran berbasis AI"
-                    fill
-                    className="object-contain"
-                    priority
-                    sizes="(max-width: 1024px) 100vw, 55vw"
-                  />
+              {/* Right: Card Swap Showcase */}
+              <div className="relative flex min-h-[60vh] items-end justify-center py-12 animate-fade-in-delay">
+                <div className="relative mx-auto h-[70vh] min-h-[520px] w-full max-w-[780px]">
+                  <CardSwap
+                    width="60vh"
+                    height="70vh"
+                    cardDistance={96}
+                    verticalDistance={86}
+                    delay={5200}
+                    pauseOnHover
+                    className="bottom-[-24%] right-[-18%] translate-x-0 translate-y-[32%] lg:scale-[1.22] xl:scale-[1.28] max-lg:right-auto max-lg:left-1/2 max-lg:translate-x-[-50%] max-lg:translate-y-[40%] max-lg:bottom-[-18%] max-lg:scale-[1] max-md:scale-[0.9] max-sm:scale-[0.8]"
+                  >
+                    <SwapCard className="bg-gradient-to-br from-slate-900 via-slate-950 to-black text-slate-100 border-white/20 shadow-2xl">
+                      <div className="flex h-full w-full flex-col justify-start gap-6 p-8">
+                        <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/5 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-slate-200">
+                          <Sparkles className="h-3.5 w-3.5" />
+                          Personal Plan
+                        </div>
+                        <div className="space-y-4">
+                          <div className="space-y-2">
+                            <h3 className="text-2xl font-semibold leading-snug">Roadmap Belajar Adaptif</h3>
+                            <p className="text-sm text-slate-300 leading-relaxed">
+                              Susun jalur belajar yang dipersonalisasi: milestone, subbab, dan estimasi waktu dikurasi otomatis sesuai tujuanmu.
+                            </p>
+                          </div>
+                          <div className="grid grid-cols-3 gap-3 text-xs text-slate-200/85">
+                            <div className="rounded-xl border border-white/15 bg-white/5 p-3">
+                              <p className="text-[11px] uppercase tracking-wider text-slate-200/70">Milestone</p>
+                              <p className="mt-2 text-lg font-semibold text-sky-300">12 tahap</p>
+                            </div>
+                            <div className="rounded-xl border border-white/15 bg-white/5 p-3">
+                              <p className="text-[11px] uppercase tracking-wider text-slate-200/70">Subbab</p>
+                              <p className="mt-2 text-lg font-semibold text-sky-300">48 materi</p>
+                            </div>
+                            <div className="rounded-xl border border-white/15 bg-white/5 p-3">
+                              <p className="text-[11px] uppercase tracking-wider text-slate-200/70">Estimasi</p>
+                              <p className="mt-2 text-lg font-semibold text-sky-300">6 minggu</p>
+                            </div>
+                          </div>
+                        </div>
+                        <div className="mt-auto flex items-center justify-between rounded-2xl border border-white/15 bg-white/5 px-4 py-3 text-sm text-slate-200/85">
+                          <div>
+                            <p className="text-[11px] uppercase tracking-widest text-slate-200/70">Langkah berikutnya</p>
+                            <p className="mt-1 font-semibold">Mulai dengan overview kurikulum</p>
+                          </div>
+                          <div className="inline-flex items-center gap-2 text-sky-300">
+                            Lihat detail
+                            <ArrowRight className="h-4 w-4" />
+                          </div>
+                        </div>
+                      </div>
+                    </SwapCard>
+
+                    <SwapCard className="bg-gradient-to-br from-sky-700 via-sky-800 to-slate-900 text-slate-100 border-white/10 shadow-2xl">
+                      <div className="flex h-full w-full flex-col gap-6 p-8">
+                        <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-slate-100/90">
+                          <MessageSquare className="h-3.5 w-3.5" />
+                          Owi Assistant
+                        </div>
+                        <div className="space-y-3">
+                          <h3 className="text-2xl font-semibold leading-snug">Jawaban Kontekstual Instan</h3>
+                          <p className="text-sm text-slate-100/85 leading-relaxed">
+                            Owi terhubung langsung dengan materi aktif—cukup tanya, dapatkan penjelasan dan referensi tanpa copy paste ulang.
+                          </p>
+                        </div>
+                        <div className="grid grid-cols-2 gap-3 text-xs font-medium text-slate-100/75">
+                          <div className="rounded-lg border border-white/10 bg-white/5 px-3 py-2">
+                            <p className="text-[11px] uppercase tracking-wider text-white/70">Waktu respons</p>
+                            <p className="mt-1 text-lg font-semibold text-white">{'< 5 detik'}</p>
+                          </div>
+                          <div className="rounded-lg border border-white/10 bg-white/5 px-3 py-2">
+                            <p className="text-[11px] uppercase tracking-wider text-white/70">Sumber</p>
+                            <p className="mt-1 text-lg font-semibold text-white">Terverifikasi</p>
+                          </div>
+                        </div>
+                      </div>
+                    </SwapCard>
+
+                    <SwapCard className="bg-gradient-to-br from-sky-900 via-indigo-900 to-purple-900 text-slate-100 border-white/15 shadow-2xl">
+                      <div className="flex h-full w-full flex-col gap-6 p-8">
+                        <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-slate-100/90">
+                          <Target className="h-3.5 w-3.5" />
+                          Fokus Progress
+                        </div>
+                        <div className="space-y-3">
+                          <h3 className="text-2xl font-semibold leading-snug">Materi, Kuis, dan Insight</h3>
+                          <p className="text-sm text-slate-100/85 leading-relaxed">
+                            Pantau milestone yang sudah dicapai, lanjutkan materi berikutnya, dan perkuat pemahaman dengan kuis & flashcards.
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-3 text-xs text-slate-100/75">
+                          <div className="rounded-lg border border-white/10 bg-white/5 px-3 py-2">
+                            <p className="text-[11px] uppercase tracking-wider text-white/70">Milestone</p>
+                            <p className="mt-1 text-lg font-semibold text-white">12 tahap</p>
+                          </div>
+                          <div className="rounded-lg border border-white/10 bg-white/5 px-3 py-2">
+                            <p className="text-[11px] uppercase tracking-wider text-white/70">Quiz</p>
+                            <p className="mt-1 text-lg font-semibold text-white">40 soal</p>
+                          </div>
+                          <div className="rounded-lg border border-white/10 bg-white/5 px-3 py-2">
+                            <p className="text-[11px] uppercase tracking-wider text-white/70">Insight</p>
+                            <p className="mt-1 text-lg font-semibold text-white">Realtime</p>
+                          </div>
+                        </div>
+                      </div>
+                    </SwapCard>
+                  </CardSwap>
                 </div>
               </div>
             </div>
@@ -93,72 +217,72 @@ export default function Page() {
             </p>
             <div className="relative overflow-hidden">
               {/* Gradient overlays for fade effect */}
-              <div className="absolute left-0 top-0 bottom-0 w-20 bg-gradient-to-r from-slate-50 to-transparent dark:from-slate-900/50 z-10"></div>
-              <div className="absolute right-0 top-0 bottom-0 w-20 bg-gradient-to-l from-slate-50 to-transparent dark:from-slate-900/50 z-10"></div>
+              <div className="absolute left-0 top-0 bottom-0 w-20 bg-gradient-to-r from-slate-50 to-transparent dark:from-black dark:via-black/70 dark:to-transparent z-10"></div>
+              <div className="absolute right-0 top-0 bottom-0 w-20 bg-gradient-to-l from-slate-50 to-transparent dark:from-black dark:via-black/70 dark:to-transparent z-10"></div>
               
               {/* Marquee container */}
               <div className="flex animate-marquee">
                 {/* First set of logos */}
-                <div className="flex items-center gap-16 min-w-max px-8">
+                <div className="flex items-center gap-12 min-w-max px-4 sm:px-6">
                   <div className="flex items-center gap-3 text-slate-600 dark:text-slate-400">
                     <Brain className="h-8 w-8" />
-                    <span className="text-xl font-bold">Google Gemini</span>
+                    <span className="text-lg font-normal tracking-tight [font-family:var(--font-space-grotesk)]">Google Gemini</span>
                   </div>
                   <div className="flex items-center gap-3 text-slate-600 dark:text-slate-400">
                     <svg className="h-8 w-8" viewBox="0 0 24 24" fill="currentColor">
                       <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/>
                     </svg>
-                    <span className="text-xl font-bold">GitHub Models</span>
+                    <span className="text-lg font-normal tracking-tight [font-family:var(--font-space-grotesk)]">GitHub Models</span>
                   </div>
                   <div className="flex items-center gap-3 text-slate-600 dark:text-slate-400">
                     <Target className="h-8 w-8" />
-                    <span className="text-xl font-bold">Azure AI</span>
+                    <span className="text-lg font-normal tracking-tight [font-family:var(--font-space-grotesk)]">Azure AI</span>
                   </div>
                   <div className="flex items-center gap-3 text-slate-600 dark:text-slate-400">
                     <Layers className="h-8 w-8" />
-                    <span className="text-xl font-bold">LangChain</span>
+                    <span className="text-lg font-normal tracking-tight [font-family:var(--font-space-grotesk)]">LangChain</span>
                   </div>
                   <div className="flex items-center gap-3 text-slate-600 dark:text-slate-400">
                     <svg className="h-8 w-8" viewBox="0 0 24 24" fill="currentColor">
                       <path d="M11.572 0c-.176 0-.31.001-.358.007a19.76 19.76 0 0 1-.364.033C7.443.346 4.25 2.185 2.228 5.012a11.875 11.875 0 0 0-2.119 5.243c-.096.659-.108.854-.108 1.747s.012 1.089.108 1.748c.652 4.506 3.86 8.292 8.209 9.695.779.25 1.6.422 2.534.525.363.04 1.935.04 2.299 0 1.611-.178 2.977-.577 4.323-1.264.207-.106.247-.134.219-.158-.02-.013-.9-1.193-1.955-2.62l-1.919-2.592-2.404-3.558a338.739 338.739 0 0 0-2.422-3.556c-.009-.002-.018 1.579-.023 3.51-.007 3.38-.01 3.515-.052 3.595a.426.426 0 0 1-.206.214c-.075.037-.14.044-.495.044H7.81l-.108-.068a.438.438 0 0 1-.157-.171l-.05-.106.006-4.703.007-4.705.072-.092a.645.645 0 0 1 .174-.143c.096-.047.134-.051.54-.051.478 0 .558.018.682.154.035.038 1.337 1.999 2.895 4.361a10760.433 10760.433 0 0 0 4.735 7.17l1.9 2.879.096-.063a12.317 12.317 0 0 0 2.466-2.163 11.944 11.944 0 0 0 2.824-6.134c.096-.66.108-.854.108-1.748 0-.893-.012-1.088-.108-1.747-.652-4.506-3.859-8.292-8.208-9.695a12.597 12.597 0 0 0-2.499-.523A33.119 33.119 0 0 0 11.573 0zm4.069 7.217c.347 0 .408.005.486.047a.473.473 0 0 1 .237.277c.018.06.023 1.365.018 4.304l-.006 4.218-.744-1.14-.746-1.14v-3.066c0-1.982.01-3.097.023-3.15a.478.478 0 0 1 .233-.296c.096-.05.13-.054.5-.054z"/>
                     </svg>
-                    <span className="text-xl font-bold">Next.js</span>
+                    <span className="text-lg font-normal tracking-tight [font-family:var(--font-space-grotesk)]">Next.js</span>
                   </div>
                   <div className="flex items-center gap-3 text-slate-600 dark:text-slate-400">
                     <ShieldCheck className="h-8 w-8" />
-                    <span className="text-xl font-bold">PostgreSQL</span>
+                    <span className="text-lg font-normal tracking-tight [font-family:var(--font-space-grotesk)]">PostgreSQL</span>
                   </div>
                 </div>
                 
                 {/* Duplicate set for seamless loop */}
-                <div className="flex items-center gap-16 min-w-max px-8">
+                <div className="flex items-center gap-12 min-w-max px-4 sm:px-6">
                   <div className="flex items-center gap-3 text-slate-600 dark:text-slate-400">
                     <Brain className="h-8 w-8" />
-                    <span className="text-xl font-bold">Google Gemini</span>
+                    <span className="text-lg font-normal tracking-tight [font-family:var(--font-space-grotesk)]">Google Gemini</span>
                   </div>
                   <div className="flex items-center gap-3 text-slate-600 dark:text-slate-400">
                     <svg className="h-8 w-8" viewBox="0 0 24 24" fill="currentColor">
                       <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/>
                     </svg>
-                    <span className="text-xl font-bold">GitHub Models</span>
+                    <span className="text-lg font-normal tracking-tight [font-family:var(--font-space-grotesk)]">GitHub Models</span>
                   </div>
                   <div className="flex items-center gap-3 text-slate-600 dark:text-slate-400">
                     <Target className="h-8 w-8" />
-                    <span className="text-xl font-bold">Azure AI</span>
+                    <span className="text-lg font-normal tracking-tight [font-family:var(--font-space-grotesk)]">Azure AI</span>
                   </div>
                   <div className="flex items-center gap-3 text-slate-600 dark:text-slate-400">
                     <Layers className="h-8 w-8" />
-                    <span className="text-xl font-bold">LangChain</span>
+                    <span className="text-lg font-normal tracking-tight [font-family:var(--font-space-grotesk)]">LangChain</span>
                   </div>
                   <div className="flex items-center gap-3 text-slate-600 dark:text-slate-400">
                     <svg className="h-8 w-8" viewBox="0 0 24 24" fill="currentColor">
                       <path d="M11.572 0c-.176 0-.31.001-.358.007a19.76 19.76 0 0 1-.364.033C7.443.346 4.25 2.185 2.228 5.012a11.875 11.875 0 0 0-2.119 5.243c-.096.659-.108.854-.108 1.747s.012 1.089.108 1.748c.652 4.506 3.86 8.292 8.209 9.695.779.25 1.6.422 2.534.525.363.04 1.935.04 2.299 0 1.611-.178 2.977-.577 4.323-1.264.207-.106.247-.134.219-.158-.02-.013-.9-1.193-1.955-2.62l-1.919-2.592-2.404-3.558a338.739 338.739 0 0 0-2.422-3.556c-.009-.002-.018 1.579-.023 3.51-.007 3.38-.01 3.515-.052 3.595a.426.426 0 0 1-.206.214c-.075.037-.14.044-.495.044H7.81l-.108-.068a.438.438 0 0 1-.157-.171l-.05-.106.006-4.703.007-4.705.072-.092a.645.645 0 0 1 .174-.143c.096-.047.134-.051.54-.051.478 0 .558.018.682.154.035.038 1.337 1.999 2.895 4.361a10760.433 10760.433 0 0 0 4.735 7.17l1.9 2.879.096-.063a12.317 12.317 0 0 0 2.466-2.163 11.944 11.944 0 0 0 2.824-6.134c.096-.66.108-.854.108-1.748 0-.893-.012-1.088-.108-1.747-.652-4.506-3.859-8.292-8.208-9.695a12.597 12.597 0 0 0-2.499-.523A33.119 33.119 0 0 0 11.573 0zm4.069 7.217c.347 0 .408.005.486.047a.473.473 0 0 1 .237.277c.018.06.023 1.365.018 4.304l-.006 4.218-.744-1.14-.746-1.14v-3.066c0-1.982.01-3.097.023-3.15a.478.478 0 0 1 .233-.296c.096-.05.13-.054.5-.054z"/>
                     </svg>
-                    <span className="text-xl font-bold">Next.js</span>
+                    <span className="text-lg font-normal tracking-tight [font-family:var(--font-space-grotesk)]">Next.js</span>
                   </div>
                   <div className="flex items-center gap-3 text-slate-600 dark:text-slate-400">
                     <ShieldCheck className="h-8 w-8" />
-                    <span className="text-xl font-bold">PostgreSQL</span>
+                    <span className="text-lg font-normal tracking-tight [font-family:var(--font-space-grotesk)]">PostgreSQL</span>
                   </div>
                 </div>
               </div>
@@ -230,25 +354,25 @@ export default function Page() {
                 no={1} 
                 title="Buat Roadmap" 
                 body="Masukkan topik atau tujuan belajar. Sistem menyusun milestone dan subbab relevan secara otomatis."
-                image="/assets/step/step-1.webp"
+                image="/assets/landingpage/BuatRoadmap.webp"
               />
               <StepCard 
                 no={2} 
                 title="Baca Materi" 
                 body="Konsumsi materi ringkas per subbab dengan poin-poin inti yang jelas dan terstruktur."
-                image="/assets/step/step-2.webp"
+                image="/assets/landingpage/Materi.webp"
               />
               <StepCard 
                 no={3} 
                 title="Tanya Owi" 
                 body="Asisten AI terhubung ke materi aktif siap menjawab pertanyaanmu dengan konteks yang tepat."
-                image="/assets/step/step-3.webp"
+                image="/assets/landingpage/Chatbot.webp"
               />
               <StepCard 
                 no={4} 
                 title="Uji Pemahaman" 
                 body="Kerjakan kuis tiap milestone dan lacak progress untuk memastikan belajar terarah."
-                image="/assets/step/step-4.webp"
+                image="/assets/landingpage/Kuis.webp"
               />
             </ol>
           </div>
@@ -312,7 +436,7 @@ export default function Page() {
                     {/* Image Header */}
                     <div className="relative h-64 bg-gradient-to-br from-blue-500 to-blue-700 dark:from-blue-800 dark:to-blue-950">
                       <Image
-                        src="/assets/step/step-2.webp"
+                        src="/assets/landingpage/Mengapa_nextsep_1.webp"
                         alt="Materi Pembelajaran"
                         fill
                         className="object-cover"
@@ -345,7 +469,7 @@ export default function Page() {
                     {/* Image Header */}
                     <div className="relative h-64 bg-gradient-to-br from-blue-500 to-blue-700 dark:from-blue-800 dark:to-blue-950">
                       <Image
-                        src="/assets/step/step-3.webp"
+                        src="/assets/landingpage/Mengapa_nextsep_2.webp"
                         alt="AI Assistant"
                         fill
                         className="object-cover"
@@ -454,7 +578,7 @@ export default function Page() {
                     {/* Image Header */}
                     <div className="relative h-64 bg-gradient-to-br from-blue-500 to-blue-700 dark:from-blue-800 dark:to-blue-950">
                       <Image
-                        src="/assets/step/step-4.webp"
+                        src="/assets/landingpage/Mengapa_nextstep_3.webp"
                         alt="Progress Tracking"
                         fill
                         className="object-cover"
@@ -554,30 +678,117 @@ export default function Page() {
         </section>
 
         {/* Footer */}
-        <footer className="py-12 border-t border-slate-200/70 dark:border-white/10 bg-slate-50/50 dark:bg-slate-900/30">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6">
-            <div className="flex flex-col md:flex-row items-center justify-between gap-6">
-              <div className="text-center md:text-left">
-                <div className="text-lg font-bold bg-gradient-to-r from-slate-900 to-blue-700 bg-clip-text text-transparent dark:from-white dark:to-blue-300">
-                  Next Step
+        <footer className="border-t border-white/10 bg-slate-950 text-slate-100 dark:bg-black dark:text-neutral-200">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-20 space-y-16">
+            <div className="rounded-3xl border border-white/10 bg-gradient-to-br from-slate-900/80 via-slate-950/60 to-black/60 px-8 py-10 sm:px-10 lg:px-14 lg:py-12 shadow-[0_40px_80px_-60px_rgba(15,23,42,0.9)]">
+              <div className="flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
+                <div className="max-w-2xl space-y-4">
+                  <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1 text-xs font-semibold uppercase tracking-[0.3em] text-white/80">
+                    <Sparkles className="h-3.5 w-3.5" />
+                    Enterprise Ready
+                  </div>
+                  <h3 className="text-3xl font-semibold leading-tight text-white md:text-4xl">
+                    Skala Next Step untuk transformasi pembelajaran tim Anda
+                  </h3>
+                  <p className="text-sm text-slate-300 md:text-base">
+                    Wujudkan onboarding, pembelajaran berkelanjutan, dan peningkatan skill dengan pengalaman belajar adaptif yang konsisten.
+                  </p>
                 </div>
-                <div className="mt-1 text-sm text-slate-600 dark:text-neutral-400">
-                  © {new Date().getFullYear()} Dibuat untuk pembelajaran yang terarah.
+                <div className="flex flex-wrap items-center gap-3 sm:gap-4">
+                  <button
+                    type="button"
+                    className="h-11 rounded-xl bg-white px-6 text-sm font-semibold text-slate-900 shadow-lg transition hover:-translate-y-0.5 hover:bg-slate-200 hover:shadow-xl"
+                  >
+                    Request Demo
+                  </button>
+                  <button
+                    type="button"
+                    className="h-11 rounded-xl border border-white/40 px-6 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:border-white/70 hover:bg-white/10"
+                  >
+                    Hubungi Sales
+                  </button>
                 </div>
               </div>
-              <div className="flex items-center gap-6 text-sm">
-                <Link href="#features" className="text-slate-600 hover:text-slate-900 dark:text-neutral-400 dark:hover:text-neutral-200 transition-colors">
-                  Fitur
-                </Link>
-                <Link href="#how-it-works" className="text-slate-600 hover:text-slate-900 dark:text-neutral-400 dark:hover:text-neutral-200 transition-colors">
-                  Alur
-                </Link>
-                <Link href="/login" className="text-slate-600 hover:text-slate-900 dark:text-neutral-400 dark:hover:text-neutral-200 transition-colors">
-                  Masuk
-                </Link>
-                <Link href="/signup" className="rounded-lg bg-slate-900 px-4 py-2 text-white font-medium hover:bg-slate-800 transition-colors dark:bg-blue-600 dark:hover:bg-blue-500">
-                  Daftar
-                </Link>
+            </div>
+
+            <div className="grid gap-12 lg:grid-cols-[1.6fr_repeat(4,1fr)]">
+              <div className="space-y-8">
+                <div>
+                  <div className="text-2xl font-semibold tracking-tight text-white">
+                    Next Step
+                  </div>
+                  <p className="mt-3 text-sm text-slate-300">
+                    Platform pembelajaran adaptif berbasis AI yang membantu tim merancang roadmap, mengelola materi, dan mengukur progres secara end-to-end.
+                  </p>
+                </div>
+                <div className="space-y-3 text-sm text-slate-300">
+                  <div className="flex items-start gap-3">
+                    <MapPin className="mt-0.5 h-5 w-5 text-slate-500" />
+                    <span>
+                      Jl. Senopati Raya No. 12<br />
+                      Jakarta Selatan, 12190
+                    </span>
+                  </div>
+                  <div className="flex items-start gap-3">
+                    <Phone className="mt-0.5 h-5 w-5 text-slate-500" />
+                    <span>+62 21 5555 1234</span>
+                  </div>
+                  <div className="flex items-start gap-3">
+                    <Mail className="mt-0.5 h-5 w-5 text-slate-500" />
+                    <span>enterprise@nextstep.id</span>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3">
+                  {socialProfiles.map(({ name, Icon }) => (
+                    <button
+                      key={name}
+                      type="button"
+                      className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-white/5 text-white/70 transition hover:-translate-y-0.5 hover:border-white/40 hover:text-white"
+                    >
+                      <Icon className="h-5 w-5" />
+                      <span className="sr-only">{name}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {footerColumns.map((column) => (
+                <div key={column.title} className="space-y-4">
+                  <h4 className="text-sm font-semibold uppercase tracking-[0.28em] text-white/70">
+                    {column.title}
+                  </h4>
+                  <div className="space-y-2.5">
+                    {column.items.map((item) => (
+                      <button
+                        key={item}
+                        type="button"
+                        className="group flex w-full items-center justify-between rounded-xl border border-transparent px-3 py-2 text-left text-sm font-medium text-slate-300 transition-all duration-200 hover:-translate-y-[2px] hover:border-white/10 hover:bg-white/5 hover:text-white"
+                      >
+                        <span>{item}</span>
+                        <ArrowRight className="h-4 w-4 text-slate-500 opacity-0 transition-all duration-200 group-hover:translate-x-1 group-hover:opacity-100 group-hover:text-white" />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="border-t border-white/10 pt-8">
+              <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                <p className="text-xs text-slate-400">
+                  © {currentYear} Next Step. Seluruh hak cipta dilindungi.
+                </p>
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-xs text-slate-400">
+                  {complianceLinks.map((label) => (
+                    <button
+                      key={label}
+                      type="button"
+                      className="transition hover:text-white"
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
           </div>

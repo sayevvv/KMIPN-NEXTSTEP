@@ -1,7 +1,6 @@
 "use client";
 import React, { useEffect, useState } from 'react';
-import MatchingGame from './MatchingGame';
-import { chooseQuizType, getCachedMaterial, cacheMaterial, deriveMatchingPairs, QuizType } from '@/lib/quiz';
+import { getCachedMaterial, cacheMaterial } from '@/lib/quiz';
 import MCQInline, { MCQQuestion } from './MCQInline';
 
 interface QuizWrapperProps {
@@ -12,14 +11,12 @@ interface QuizWrapperProps {
 
 export default function QuizWrapper({ topicKey, fetchMaterial, renderMCQ }: QuizWrapperProps) {
   const [material, setMaterial] = useState<any>(null);
-  const [quizType, setQuizType] = useState<QuizType | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let abort = false;
     (async () => {
       try {
-        // 1. Load cached material if exists
         let mat = getCachedMaterial(topicKey);
         if (!mat) {
           mat = await fetchMaterial();
@@ -27,9 +24,6 @@ export default function QuizWrapper({ topicKey, fetchMaterial, renderMCQ }: Quiz
         }
         if (abort) return;
         setMaterial(mat);
-        // 2. Decide quiz type (persisted) once
-        const meta = chooseQuizType(topicKey);
-        setQuizType(meta.type);
       } finally {
         if (!abort) setLoading(false);
       }
@@ -38,15 +32,7 @@ export default function QuizWrapper({ topicKey, fetchMaterial, renderMCQ }: Quiz
   }, [topicKey, fetchMaterial]);
 
   if (loading) return <div className="p-6 text-sm text-slate-500">Memuat kuis…</div>;
-  if (!quizType || !material) return <div className="p-6 text-sm text-red-600">Gagal memuat kuis.</div>;
-
-  if (quizType === 'matching') {
-    const pairs = deriveMatchingPairs(material);
-    // Fallback: if no pairs derivable, downgrade to MCQ renderer
-    if (Object.keys(pairs).length >= 2) {
-      return <MatchingGame pairs={pairs} />;
-    }
-  }
+  if (!material) return <div className="p-6 text-sm text-red-600">Gagal memuat kuis.</div>;
 
   // Enhanced MCQ fallback: attempt to synthesize local MCQs if renderMCQ not tailored
   try {

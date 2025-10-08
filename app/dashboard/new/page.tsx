@@ -13,7 +13,7 @@ import RoadmapPlaceholder from "@/components/RoadmapPlaceholder"; // Impor kompo
 import { Transition } from "@headlessui/react";
 import { useSession } from "next-auth/react";
 import { cn } from '@/lib/utils';
-import { GitBranch, LayoutList, FilePlus2 } from 'lucide-react'; // removed unused BookOpen, Hammer, Dumbbell
+import { GitBranch, LayoutList, FilePlus2, MessageSquare } from 'lucide-react'; // removed unused BookOpen, Hammer, Dumbbell
 import OwiChat, { OwiMessage } from '@/components/OwiChat';
 
 // --- Skema Zod ---
@@ -34,6 +34,14 @@ type RoadmapData = z.infer<typeof roadmapSchema>;
 // mindmap and AI explanation are no longer used in this page
 
 type Milestone = RoadmapData["milestones"][0];
+
+const AI_THOUGHTS = [
+  'Sedang menganalisa tujuan belajarmu',
+  'Merangkai milestone paling relevan',
+  'Mengurutkan materi dari mudah ke mahir',
+  'Memilih sumber belajar yang kredibel',
+  'Mensinkronkan jadwal dengan ritmemu'
+] as const;
 
 // Chat UI moved to OwiChat component
 
@@ -93,6 +101,7 @@ export default function NewRoadmapPage() {
   const { show } = useToast();
   const [roadmapData, setRoadmapData] = useState<RoadmapData | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [thoughtIndex, setThoughtIndex] = useState(0);
   // Analysis state
   const [analysisPending, setAnalysisPending] = useState(false);
   const [analysisResult, setAnalysisResult] = useState<null | { status: 'valid' | 'invalid'; reason: string; suggestion: string; cleaned_topic?: string }>(null);
@@ -125,6 +134,14 @@ export default function NewRoadmapPage() {
     io.observe(el);
     return () => io.disconnect();
   }, []);
+  useEffect(() => {
+    if (!isLoading) return;
+    setThoughtIndex(0);
+    const interval = window.setInterval(() => {
+      setThoughtIndex((current) => (current + 1) % AI_THOUGHTS.length);
+    }, 2600);
+    return () => window.clearInterval(interval);
+  }, [isLoading]);
   const [genActive, setGenActive] = useState(false); // cross-tab gate: sedang generate
   const [error, setError] = useState<string | null>(null);
   const [selectedMilestone, setSelectedMilestone] = useState<Milestone | null>(null);
@@ -474,15 +491,17 @@ export default function NewRoadmapPage() {
 
   const handleChatSubmit = async (e: FormEvent, externalText?: string) => {
     e.preventDefault();
-    if (!roadmapData || !chatInput.trim()) return;
-        const raw = (externalText ?? chatInput).trim();
-        if (!roadmapData || !raw) return;
-        // Guard panjang (mirror dengan OwiChat)
-        if (raw.length > 500) {
-          try { show({ type: 'error', title: 'Pesan Terlalu Panjang', message: 'Maksimum 500 karakter.' }); } catch {}
-          return;
-        }
-        const userMsg = { role: 'user' as const, content: raw };
+    if (!roadmapData) return;
+    const source = externalText ?? chatInput;
+    const raw = source.trim();
+    if (!raw) return;
+    // Guard panjang (mirror dengan OwiChat)
+    if (raw.length > 500) {
+      try { show({ type: 'error', title: 'Pesan Terlalu Panjang', message: 'Maksimum 500 karakter.' }); } catch {}
+      return;
+    }
+    const userMsg = { role: 'user' as const, content: raw };
+    setChatInput('');
     setChatMessages((m) => [...m, userMsg]);
     setChatLoading(true);
     try {
@@ -512,7 +531,6 @@ export default function NewRoadmapPage() {
       setChatMessages((m) => [...m, { role: 'assistant', content: err.message || 'Terjadi kesalahan.' }]);
     } finally {
       setChatLoading(false);
-  if (!externalText) setChatInput('');
       setListKey((k) => k + 1);
     }
   };
@@ -689,7 +707,7 @@ export default function NewRoadmapPage() {
                   className="inline-flex items-center justify-center rounded-lg border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 p-2 hover:bg-slate-50 dark:hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-300"
                   title="Kembali ke Edit AI"
                 >
-                  <FilePlus2 className="h-4 w-4" />
+                  <MessageSquare className="h-4 w-4" />
                 </button>
               ) : null}
             </header>
@@ -994,13 +1012,65 @@ export default function NewRoadmapPage() {
           ) : (
             isLoading ? (
               <div className="h-full flex items-center justify-center p-6">
-                <div className="flex flex-col items-center gap-3 text-sm text-slate-600 dark:text-neutral-300">
-                  <span className="inline-flex items-center gap-2 rounded-full bg-slate-100 dark:bg-[#1a1a1a] px-3 py-1.5 text-slate-700 dark:text-neutral-200">
-                    <span className="h-4 w-4 rounded-full border-2 border-blue-600/30 border-t-blue-600 animate-spin" />
-                    Menghasilkan roadmap…
-                  </span>
-                  <span className="text-xs text-slate-400 dark:text-neutral-500">AI sedang menyusun struktur belajar yang optimal</span>
+                <div className="relative flex flex-col items-center text-center gap-6">
+                  <div className="relative flex items-center justify-center">
+                    <div className="absolute h-36 w-36 rounded-full bg-gradient-to-r from-sky-400/40 via-purple-500/30 to-sky-400/40 blur-3xl opacity-70 animate-pulse" aria-hidden />
+                    <svg className="relative w-24 h-24 animate-ai-star" viewBox="0 0 64 64" fill="none" role="presentation" aria-hidden>
+                      <defs>
+                        <linearGradient id="ai-star-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                          <stop offset="0%" stopColor="#c084fc" />
+                          <stop offset="50%" stopColor="#8b5cf6" />
+                          <stop offset="100%" stopColor="#38bdf8" />
+                        </linearGradient>
+                      </defs>
+                      <path d="M32 4c2.4 8.8 7.2 13.6 16 16-8.8 2.4-13.6 7.2-16 16-2.4-8.8-7.2-13.6-16-16 8.8-2.4 13.6-7.2 16-16Z" fill="url(#ai-star-gradient)" />
+                      <path d="M18 18c1.6 5.4 4.4 8.2 10 10-5.6 1.6-8.4 4.6-10 10-1.6-5.4-4.4-8.4-10-10 5.6-1.6 8.4-4.6 10-10Z" fill="url(#ai-star-gradient)" fillOpacity="0.5" />
+                    </svg>
+                    <span className="animate-ai-sparkle absolute -top-1 left-12 h-3 w-3 rounded-full bg-gradient-to-br from-purple-400 to-sky-200 blur-[1px]" aria-hidden />
+                    <span className="animate-ai-sparkle absolute bottom-2 -left-1 h-2.5 w-2.5 rounded-full bg-gradient-to-br from-indigo-400 to-sky-300 blur-[0.5px] delay-[1200ms]" aria-hidden />
+                    <span className="animate-ai-sparkle absolute -bottom-1 right-10 h-2 w-2 rounded-full bg-gradient-to-br from-sky-300 to-purple-300 blur-[0.5px] delay-[800ms]" aria-hidden />
+                  </div>
+                  <div className="space-y-2 max-w-md">
+                    <div className="text-xs font-semibold uppercase tracking-[0.35em] text-slate-400 dark:text-neutral-500">AI sedang membuat roadmap</div>
+                    <div
+                      className="text-lg sm:text-xl font-semibold leading-snug text-transparent bg-clip-text"
+                      style={{
+                        backgroundImage: 'linear-gradient(90deg, #6b7280, #d1d5db, #6b7280)',
+                        backgroundSize: '200% 100%',
+                        animation: 'ai-text-shine 3.2s ease-in-out infinite'
+                      }}
+                    >
+                      {AI_THOUGHTS[thoughtIndex] ?? AI_THOUGHTS[0]}
+                    </div>
+                    <div className="text-sm text-slate-600 dark:text-neutral-300">AI kami sedang menata jalur belajar terbaik buatmu. Tahan sebentar lagi…</div>
+                  </div>
                 </div>
+                <style jsx>{`
+                  @keyframes ai-star-float {
+                    0%, 100% { transform: translateY(0); }
+                    50% { transform: translateY(-8px); }
+                  }
+                  @keyframes ai-text-shine {
+                    0% { background-position: 0% 50%; }
+                    50% { background-position: 100% 50%; }
+                    100% { background-position: 0% 50%; }
+                  }
+                  @keyframes ai-sparkle {
+                    0%, 100% { opacity: 0.45; transform: translate3d(0, 0, 0) scale(0.85); }
+                    50% { opacity: 1; transform: translate3d(4px, -6px, 0) scale(1.05); }
+                  }
+                  @keyframes ai-sparkle-glow {
+                    0% { filter: drop-shadow(0 0 16px rgba(56, 189, 248, 0.45)); }
+                    50% { filter: drop-shadow(0 0 36px rgba(192, 132, 252, 0.65)); }
+                    100% { filter: drop-shadow(0 0 18px rgba(56, 189, 248, 0.45)); }
+                  }
+                  .animate-ai-star {
+                    animation: ai-star-float 4s ease-in-out infinite, ai-sparkle-glow 3.6s ease-in-out infinite;
+                  }
+                  .animate-ai-sparkle {
+                    animation: ai-sparkle 3.2s ease-in-out infinite;
+                  }
+                `}</style>
               </div>
             ) : (
               <RoadmapPlaceholder isLoading={false} />
