@@ -75,19 +75,38 @@ export default function FlashcardsInline({ initialCtx }: { initialCtx?: ReaderCt
   <div className="text-[10px] font-semibold tracking-wider uppercase text-slate-500">Flashcard</div>
   {/* Counter kecil */}
       <div className="text-xs text-slate-500 mb-2">{cards.length ? `${index + 1}/${cards.length}` : ''}</div>
-  <div className="relative mx-auto w-full max-w-[18rem] sm:max-w-[20rem] md:max-w-[20rem]">
+  <div className="relative mx-auto w-full max-w-[18rem] sm:max-w-[20rem] md:max-w-[20rem] [perspective:1000px]">
         {/* Blue thick drop behind the card */}
         <div aria-hidden className="pointer-events-none absolute inset-0 translate-x-3 translate-y-3 sm:translate-x-4 sm:translate-y-4 rounded-[28px] bg-blue-600"></div>
-        {/* Foreground card */}
-  <div className="relative z-10 rounded-[28px] border border-slate-200 bg-white h-[22rem] sm:h-[24rem] md:h-[28rem] flex items-center justify-center text-center px-6 shadow-sm">
+        {/* Foreground card with flip */}
+        <div className="relative z-10">
           {loading ? (
-            <div className="text-sm text-slate-600">Menyiapkan kartu…</div>
+            <div className="rounded-[28px] border border-slate-200 bg-white h-[22rem] sm:h-[24rem] md:h-[28rem] flex items-center justify-center text-center px-6 shadow-sm">
+              <div className="text-sm text-slate-600">Menyiapkan kartu…</div>
+            </div>
           ) : current ? (
-            <div className="w-full">
-              <div className="text-slate-900 whitespace-pre-wrap text-base sm:text-lg leading-relaxed">{showBack ? current.back : current.front}</div>
+            <div
+              className={`relative h-[22rem] sm:h-[24rem] md:h-[28rem] rounded-[28px] transition-transform duration-700 [transform-style:preserve-3d] ${showBack ? '[transform:rotateY(180deg)]' : ''} cursor-pointer`}
+              role="button"
+              tabIndex={0}
+              aria-label={showBack ? 'Lihat pertanyaan' : 'Lihat jawaban'}
+              aria-pressed={showBack}
+              onClick={() => setShowBack(v => !v)}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setShowBack(v => !v); } }}
+            >
+              {/* Front */}
+              <div className="absolute inset-0 rounded-[28px] border border-slate-200 bg-white flex items-center justify-center text-center px-6 shadow-sm [backface-visibility:hidden]">
+                <div className="text-slate-900 whitespace-pre-wrap text-base sm:text-lg leading-relaxed">{current.front}</div>
+              </div>
+              {/* Back */}
+              <div className="absolute inset-0 rounded-[28px] border border-slate-200 bg-white flex items-center justify-center text-center px-6 shadow-sm [backface-visibility:hidden] [transform:rotateY(180deg)]">
+                <div className="text-slate-900 whitespace-pre-wrap text-base sm:text-lg leading-relaxed">{current.back}</div>
+              </div>
             </div>
           ) : (
-            <div className="text-sm text-slate-600">Belum ada kartu untuk materi ini.</div>
+            <div className="rounded-[28px] border border-slate-200 bg-white h-[22rem] sm:h-[24rem] md:h-[28rem] flex items-center justify-center text-center px-6 shadow-sm">
+              <div className="text-sm text-slate-600">Belum ada kartu untuk materi ini.</div>
+            </div>
           )}
         </div>
       </div>

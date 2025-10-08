@@ -43,8 +43,6 @@ export default function NewRoadmapMobilePage() {
   const [dailyDuration, setDailyDuration] = useState(2);
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
-  const [useAltModel, setUseAltModel] = useState(false);
-  const [modelModalOpen, setModelModalOpen] = useState(false);
 
   const [isLoading, setIsLoading] = useState(false);
   const [analysisPending, setAnalysisPending] = useState(false);
@@ -196,8 +194,7 @@ export default function NewRoadmapMobilePage() {
       try { localStorage.setItem(cacheKey, JSON.stringify({ at: Date.now(), data: aj })); } catch {}
       if (aj.status === 'invalid') { setInputInvalid(true); return; }
       const effectiveTopic = aj.cleaned_topic && typeof aj.cleaned_topic === 'string' && aj.cleaned_topic.trim() ? aj.cleaned_topic.trim() : topicToSend;
-      const endpoint = useAltModel ? '/api/generate-roadmap-gh' : '/api/generate-roadmap';
-      const response = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ topic: effectiveTopic, details, promptMode }), });
+      const response = await fetch('/api/generate-roadmap', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ topic: effectiveTopic, details, promptMode }), });
       if (!response.ok) throw new Error(`Server error: ${response.statusText}`);
       const data = await response.json();
       const parsedData = roadmapSchema.safeParse(data);
@@ -360,19 +357,13 @@ export default function NewRoadmapMobilePage() {
             </div>
           </div>
         )}
-        {/* Small inline model toggle above submit */}
+        {/* Model indicator (read-only) */}
         <div className="mt-4 flex items-center">
-          <button
-            type="button"
-            onClick={() => setModelModalOpen(true)}
-            className="inline-flex items-center gap-1.5 text-xs text-slate-600 dark:text-neutral-300 px-2 py-1 rounded-md hover:bg-slate-100 dark:hover:bg-[#151515]"
-            aria-haspopup="dialog"
-            aria-expanded={modelModalOpen}
-          >
+          <div className="inline-flex items-center gap-1.5 text-xs text-slate-600 dark:text-neutral-300 px-2 py-1">
             <Sparkles className="h-4 w-4 text-blue-600" />
             <span className="font-medium">Model:</span>
-            <span className="truncate">{useAltModel ? 'GitHub' : 'Gemini'}</span>
-          </button>
+            <span className="truncate">Gemini 2.5 Flash</span>
+          </div>
         </div>
         {/* Submit button in normal flow (not floating) */}
         <div className="mt-5">
@@ -674,30 +665,6 @@ export default function NewRoadmapMobilePage() {
           )}
         </div>
       )}
-      {/* Model selection modal */}
-      <Transition appear show={modelModalOpen} as={Fragment}>
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
-          <Transition.Child as={Fragment} enter="ease-out duration-200" enterFrom="opacity-0" enterTo="opacity-100" leave="ease-in duration-150" leaveFrom="opacity-100" leaveTo="opacity-0">
-            <div className="fixed inset-0 bg-black/40" onClick={() => setModelModalOpen(false)} />
-          </Transition.Child>
-          <Transition.Child as={Fragment} enter="ease-out duration-200" enterFrom="opacity-0 translate-y-6 sm:translate-y-0 sm:scale-95" enterTo="opacity-100 translate-y-0 sm:scale-100" leave="ease-in duration-150" leaveFrom="opacity-100" leaveTo="opacity-0 translate-y-6 sm:translate-y-0 sm:scale-95">
-            <div className="relative w-full sm:w-[420px] bg-white dark:bg-[#0f0f0f] rounded-t-2xl sm:rounded-2xl shadow-xl overflow-hidden">
-              <div className="p-4 border-b border-slate-200 dark:border-[#1f1f1f]">
-                <h3 className="text-sm font-semibold">Pilih Model</h3>
-              </div>
-              <div className="p-3">
-                <div className="space-y-2">
-                  <button type="button" onClick={() => { setUseAltModel(false); setModelModalOpen(false); }} className={`w-full text-left px-3 py-2 rounded-md border ${!useAltModel ? 'border-blue-500 bg-blue-50 text-blue-700 dark:bg-[#0e223a]' : 'border-slate-200 dark:border-[#2a2a2a]'} hover:bg-slate-50 dark:hover:bg-[#151515]`}>Gemini 1.5 Flash</button>
-                  <button type="button" onClick={() => { setUseAltModel(true); setModelModalOpen(false); }} className={`w-full text-left px-3 py-2 rounded-md border ${useAltModel ? 'border-blue-500 bg-blue-50 text-blue-700 dark:bg-[#0e223a]' : 'border-slate-200 dark:border-[#2a2a2a]'} hover:bg-slate-50 dark:hover:bg-[#151515]`}>Gpt-5-mini</button>
-                </div>
-              </div>
-              <div className="p-3 border-t border-slate-200 dark:border-[#1f1f1f] flex justify-end">
-                <button type="button" onClick={() => setModelModalOpen(false)} className="px-3 py-1.5 text-sm rounded-md bg-slate-100 dark:bg-[#151515] hover:bg-slate-200 dark:hover:bg-[#1a1a1a]">Tutup</button>
-              </div>
-            </div>
-          </Transition.Child>
-        </div>
-      </Transition>
 
       {/* AI Edit full-screen flow */}
       <Transition appear show={editOpen} as={Fragment}>

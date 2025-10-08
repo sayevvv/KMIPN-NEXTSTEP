@@ -121,7 +121,13 @@ export default async function ReadMaterialPage(props: any) {
         {/* Left: TOC (smallest) */}
   <div className="hidden xl:block xl:w-[22rem] xl:flex-none">
           <ReaderRightTOC
-            title={Array.isArray(content?.milestones) && content.milestones[m]?.topic ? `Tahap: ${content.milestones[m].topic}` : 'Dalam tahap ini'}
+            title={(() => {
+              const milestone = Array.isArray(content?.milestones) ? content.milestones[m] : null;
+              const timeframe = (milestone?.timeframe || '').toString().trim();
+              if (timeframe) return timeframe; // e.g., "Minggu 3"
+              // Fallback: derive from index if timeframe missing
+              return `Minggu ${m + 1}`;
+            })()}
             items={(Array.isArray(byMilestone?.[m]) ? byMilestone[m] : []).map((it: any, idx: number) => ({
               label: String(it?.title || `Subbab ${idx + 1}`),
               href: `/dashboard/roadmaps/${roadmap.id}/read?m=${m}&s=${idx}`

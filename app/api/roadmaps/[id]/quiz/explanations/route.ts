@@ -63,7 +63,7 @@ SOAL:
     );
 
     const input = await prompt.format({ context, questions: questionsPayload });
-    const model = new ChatGoogleGenerativeAI({ model: 'gemini-1.5-flash-latest', apiKey: process.env.GOOGLE_API_KEY, temperature: 0.2 });
+    const model = new ChatGoogleGenerativeAI({ model: 'gemini-2.5-flash', apiKey: process.env.GOOGLE_API_KEY, temperature: 0.2 });
 
     // Invoke Gemini
     const res = await model.invoke([{ role: 'user', content: input } as any]);

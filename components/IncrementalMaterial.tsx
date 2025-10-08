@@ -14,6 +14,41 @@ const FlashcardsInline = dynamic(() => import('@/components/FlashcardsInline'), 
 });
 // Removed NextMaterialLink navigation (simplified return link only)
 
+// Helper function to parse inline markdown formatting
+function parseMarkdown(text: string): string {
+  if (!text) return '';
+  
+  let result = text;
+  
+  // Parse **bold** → <strong>
+  result = result.replace(/\*\*([^*]+)\*\*/g, '<strong class="font-bold text-slate-900">$1</strong>');
+  
+  // Parse *italic* → <em>
+  result = result.replace(/\*([^*]+)\*/g, '<em class="italic text-slate-700">$1</em>');
+  
+  // Parse _italic_ → <em>
+  result = result.replace(/_([^_]+)_/g, '<em class="italic text-slate-700">$1</em>');
+  
+  // Parse __bold__ → <strong>
+  result = result.replace(/__([^_]+)__/g, '<strong class="font-bold text-slate-900">$1</strong>');
+  
+  // Parse `code` → <code>
+  result = result.replace(/`([^`]+)`/g, '<code class="px-1.5 py-0.5 bg-slate-100 text-slate-800 rounded text-sm font-mono">$1</code>');
+  
+  return result;
+}
+
+// Remove leading labels like "Body:" or "Penjelasan:" from generated text
+function stripLeadingBodyLabel(text: string): string {
+  if (!text) return '';
+  let t = String(text);
+  // Remove label at the very start of the content
+  t = t.replace(/^\s*(Body|Penjelasan)\s*:?\s*/i, '');
+  // Also handle accidental quotes/backticks around the label
+  t = t.replace(/^\s*["'`]+\s*(Body|Penjelasan)\s*:?\s*/i, '');
+  return t;
+}
+
 interface MaterialNode {
   milestoneIndex: number;
   subIndex: number;
@@ -110,7 +145,13 @@ export default function IncrementalMaterial({ roadmapId, m, s, initialMaterial }
         const res = await fetch('/api/generate-explanation', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ topic, details: bodyPreview })
+          body: JSON.stringify({ 
+            topic, 
+            details: bodyPreview,
+            roadmapId,
+            milestoneIdx: m,
+            subbabIdx: s,
+          })
         });
         if (!res.ok) {
           throw new Error('Gagal memuat sumber');
@@ -126,7 +167,7 @@ export default function IncrementalMaterial({ roadmapId, m, s, initialMaterial }
       }
     })();
     return () => { aborted = true; };
-  }, [material]);
+  }, [material, roadmapId, m, s]);
 
   // Dispatch context to assistant when material changes (and is available)
   useEffect(() => {
@@ -220,11 +261,18 @@ export default function IncrementalMaterial({ roadmapId, m, s, initialMaterial }
     <article className="mb-10" key={`${roadmapId}-${m}-${s}`}>
   {/* Hero image removed (previously ReaderHeroImageServer) */}
       <h2 className="mt-6 text-lg font-bold text-slate-900">{material.title}</h2>
-      <div className="mt-2 whitespace-pre-wrap text-slate-700 leading-7">{material.body}</div>
+      <div 
+        className="mt-2 whitespace-pre-wrap text-slate-700 leading-7"
+        dangerouslySetInnerHTML={{ __html: parseMarkdown(stripLeadingBodyLabel(material.body)) }}
+      />
       {Array.isArray(material.points) && material.points.length ? (
         <div className="mt-4">
           {material.points.map((p: string, pi: number) => (
-            <div key={pi} className="font-semibold text-slate-800 mt-3">{p}</div>
+            <div 
+              key={pi} 
+              className="font-semibold text-slate-800 mt-3"
+              dangerouslySetInnerHTML={{ __html: parseMarkdown(p) }}
+            />
           ))}
         </div>
       ) : null}

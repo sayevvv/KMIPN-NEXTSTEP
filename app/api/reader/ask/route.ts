@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/auth.config';
-import { githubChatCompletion } from '@/lib/ai/githubModels';
+import { ChatGoogleGenerativeAI } from '@langchain/google-genai';
+import { HarmBlockThreshold, HarmCategory } from '@google/generative-ai';
 import { assertSameOrigin, sanitizeString } from '@/lib/security';
 import { prisma } from '@/lib/prisma';
 
@@ -47,26 +48,32 @@ export async function POST(req: NextRequest) {
     const ctx = [`Judul: ${title}`, `Isi:\n${bodyText}`, points.length ? `Poin:\n- ${points.join('\n- ')}` : ''].filter(Boolean).join('\n\n');
     const past = Array.isArray(history) ? history.slice(-6).map((m: any) => ({ role: m?.role === 'user' ? 'user' : 'assistant', content: sanitizeString(String(m?.content || ''), { maxLen: 600 }) })) : [];
 
-    // Build messages for GitHub Models chat completion
+    // Build messages for Gemini chat completion
+    const systemPrompt = 'Anda adalah asisten belajar. Jawab pertanyaan HANYA berdasarkan konteks materi yang diberikan. Jika jawabannya tidak ada di konteks, katakan dengan jujur bahwa Anda tidak menemukannya pada materi ini dan sarankan bagian mana yang perlu dibaca ulang. Gunakan bahasa Indonesia yang jelas dan ringkas. Batas maksimal 8 kalimat.';
+    
+    const contextMessage = `KONTEKS MATERI:\n${ctx}`.slice(0, 6000);
+    
     const messages = [
-      {
-        role: 'system' as const,
-        content:
-          'Anda adalah asisten belajar. Jawab pertanyaan HANYA berdasarkan konteks materi yang diberikan. Jika jawabannya tidak ada di konteks, katakan dengan jujur bahwa Anda tidak menemukannya pada materi ini dan sarankan bagian mana yang perlu dibaca ulang. Gunakan bahasa Indonesia yang jelas dan ringkas. Batas maksimal 8 kalimat.',
-      },
-      {
-        role: 'user' as const,
-        content: `KONTEKS MATERI:\n${ctx}`.slice(0, 6000),
-      },
-      // Include short conversation history (already sanitized and trimmed above)
+      { role: 'user' as const, content: `${systemPrompt}\n\n${contextMessage}` },
       ...past.map((m) => ({ role: m.role as 'user' | 'assistant', content: m.content })),
-      {
-        role: 'user' as const,
-        content: `Pertanyaan: ${q}\n\nJawablah berdasarkan konteks di atas.`,
-      },
+      { role: 'user' as const, content: `Pertanyaan: ${q}\n\nJawablah berdasarkan konteks di atas.` },
     ];
 
-    const text = String(await githubChatCompletion(messages)).trim().slice(0, 1200);
+    // Use Gemini 2.5 Flash
+    const model = new ChatGoogleGenerativeAI({
+      model: "gemini-2.5-flash",
+      apiKey: process.env.GOOGLE_API_KEY,
+      temperature: 0.4,
+      safetySettings: [
+        { category: HarmCategory.HARM_CATEGORY_HARASSMENT, threshold: HarmBlockThreshold.BLOCK_NONE },
+        { category: HarmCategory.HARM_CATEGORY_HATE_SPEECH, threshold: HarmBlockThreshold.BLOCK_NONE },
+        { category: HarmCategory.HARM_CATEGORY_SEXUALLY_EXPLICIT, threshold: HarmBlockThreshold.BLOCK_NONE },
+        { category: HarmCategory.HARM_CATEGORY_DANGEROUS_CONTENT, threshold: HarmBlockThreshold.BLOCK_NONE },
+      ],
+    });
+
+    const response = await model.invoke(messages);
+    const text = String(response.content || '').trim().slice(0, 1200);
     return NextResponse.json({ answer: text });
   } catch (e) {
     console.error('reader/ask error', e);

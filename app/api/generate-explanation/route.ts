@@ -12,6 +12,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { ChatGoogleGenerativeAI } from "@langchain/google-genai";
 import { explanationParser, archetypePrompts, resolveArchetype } from "@/lib/prompts";
 import { search } from "@/lib/search";
+import { prisma } from "@/lib/prisma";
 
 // Removed unused explanationSchema (parser enforces structure)
 
@@ -36,21 +37,86 @@ function cleanText(raw: string): string {
   return txt.trim();
 }
 
+// Helper to sanitize JSON string by escaping control characters
+function sanitizeJsonString(str: string): string {
+  return str
+    .replace(/\\/g, '\\\\')  // Escape backslashes first
+    .replace(/\n/g, '\\n')   // Escape newlines
+    .replace(/\r/g, '\\r')   // Escape carriage returns
+    .replace(/\t/g, '\\t')   // Escape tabs
+    .replace(/\f/g, '\\f')   // Escape form feeds
+    .replace(/\b/g, '\\b')   // Escape backspaces
+    .replace(/[\u0000-\u001F\u007F-\u009F]/g, ''); // Remove other control chars
+}
+
+// Try to parse JSON with sanitization
+function safeJsonParse(text: string): any {
+  try {
+    // First attempt: direct parse
+    return JSON.parse(text);
+  } catch (e1) {
+    try {
+      // Second attempt: sanitize and parse
+      const sanitized = sanitizeJsonString(text);
+      return JSON.parse(sanitized);
+    } catch (e2) {
+      try {
+        // Third attempt: extract explanation value manually with regex
+        const match = text.match(/"explanation"\s*:\s*"((?:[^"\\]|\\[\s\S])*)"/);
+        if (match && match[1]) {
+          return { explanation: match[1].replace(/\\n/g, '\n').replace(/\\"/g, '"') };
+        }
+      } catch (e3) {
+        // All methods failed
+      }
+    }
+  }
+  return null;
+}
+
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { topic, details } = body;
+    const { topic, details, roadmapId, milestoneIdx, subbabIdx } = body;
 
     if (!topic || !details) {
       return NextResponse.json({ error: "Topic and details are required" }, { status: 400 });
     }
+
+    // Check if sources already exist in database
+    // TODO: Uncomment after running `npx prisma generate` and `npx prisma migrate dev`
+    /*
+    if (roadmapId && typeof milestoneIdx === 'number' && typeof subbabIdx === 'number') {
+      try {
+        const existing = await prisma.roadmapMaterialSource.findUnique({
+          where: {
+            roadmapId_milestoneIdx_subbabIdx: {
+              roadmapId,
+              milestoneIdx,
+              subbabIdx,
+            }
+          }
+        });
+
+        if (existing) {
+          console.log(`Cache hit: sources for roadmap ${roadmapId}, m${milestoneIdx}, s${subbabIdx}`);
+          return NextResponse.json({ 
+            sources: existing.sources as { title: string; url: string }[],
+            cached: true 
+          }, { status: 200 });
+        }
+      } catch (e) {
+        console.warn('Failed to check cached sources', e);
+      }
+    }
+    */
 
     // Archetype classification
     const archetype = classifyTopic(topic, details);
     const promptTemplate = archetypePrompts[archetype];
     
     const model = new ChatGoogleGenerativeAI({
-      model: "gemini-1.5-flash-latest",
+      model: "gemini-2.5-flash",
       apiKey: process.env.GOOGLE_API_KEY,
       temperature: 0.7, // Beri sedikit lebih banyak kreativitas untuk penjelasan
     });
@@ -62,31 +128,76 @@ export async function POST(req: NextRequest) {
       explanationRaw = result.explanation || '';
     } catch (e: any) {
       // Fallback: model mungkin mengembalikan JSON terbungkus blok ```json ... ``` sehingga parser gagal.
+      console.warn('⚠️ StructuredOutputParser failed, trying manual extraction:', e.message);
+      
       const llmOutput: string | undefined = e?.llmOutput || e?.output || e?.message;
-  // Note: variable 'recovered' removed (was unused). Lint: prefer-const.
+      
       if (llmOutput) {
-        try {
-          // Strip triple backticks dan bahasa
-            const stripped = llmOutput
-              .replace(/^```[a-zA-Z]*\n?/,'')
-              .replace(/```\s*$/,'')
-              // Potong teks sebelum JSON pertama
-              .replace(/^[^\{]*({[\s\S]*?)$/,'$1');
-          // Ambil substring JSON object pertama dengan simple brace matcher
-          const jsonObj = extractFirstJsonObject(stripped);
-          if (jsonObj) {
-            const parsed = JSON.parse(jsonObj);
-            if (parsed && typeof parsed.explanation === 'string') {
-              explanationRaw = parsed.explanation;
+        // Try safe JSON parse with sanitization
+        const parsed = safeJsonParse(llmOutput);
+        if (parsed && typeof parsed.explanation === 'string') {
+          explanationRaw = parsed.explanation;
+          console.log('✅ Recovered explanation from error output via safeJsonParse');
+        } else {
+          // Try to strip markdown code blocks
+          const stripped = llmOutput
+            .replace(/^```[a-zA-Z]*\n?/,'')
+            .replace(/```\s*$/,'')
+            .replace(/^[^\{]*({[\s\S]*?)$/,'$1')
+            .trim();
+          
+          const parsedStripped = safeJsonParse(stripped);
+          if (parsedStripped && typeof parsedStripped.explanation === 'string') {
+            explanationRaw = parsedStripped.explanation;
+            console.log('✅ Recovered explanation from stripped output via safeJsonParse');
+          } else {
+            // Extract JSON object manually
+            const jsonObj = extractFirstJsonObject(stripped);
+            if (jsonObj) {
+              const parsedObj = safeJsonParse(jsonObj);
+              if (parsedObj && typeof parsedObj.explanation === 'string') {
+                explanationRaw = parsedObj.explanation;
+                console.log('✅ Recovered explanation from extracted JSON object');
+              }
             }
           }
-        } catch (inner) {
-          console.warn('Fallback JSON recovery failed', inner);
         }
       }
+      
+      // Final fallback: invoke model directly
       if (!explanationRaw) {
-        console.error('Structured parsing failed and fallback unrecoverable', e);
-        throw e; // biarkan handler luar mengirim 500
+        console.warn('⚠️ All parsing methods failed, invoking model directly...');
+        try {
+          const directResponse = await model.invoke([
+            { role: 'user', content: await promptTemplate.format({ topic, details }) }
+          ]);
+          const rawText = String(directResponse.content || '').trim();
+          
+          const parsedDirect = safeJsonParse(rawText);
+          if (parsedDirect && typeof parsedDirect.explanation === 'string') {
+            explanationRaw = parsedDirect.explanation;
+            console.log('✅ Recovered explanation from direct invocation');
+          } else {
+            // Try code block extraction
+            const jsonMatch = rawText.match(/```json\s*(\{[\s\S]*?\})\s*```/) || 
+                             rawText.match(/\{[\s\S]*"explanation"[\s\S]*?\}/);
+            if (jsonMatch) {
+              const jsonStr = jsonMatch[1] || jsonMatch[0];
+              const parsedMatch = safeJsonParse(jsonStr);
+              if (parsedMatch && typeof parsedMatch.explanation === 'string') {
+                explanationRaw = parsedMatch.explanation;
+                console.log('✅ Recovered explanation from code block extraction');
+              }
+            }
+          }
+        } catch (directError) {
+          console.error('❌ Direct model invocation also failed', directError);
+        }
+      }
+      
+      if (!explanationRaw) {
+        console.error('❌ All recovery methods failed');
+        throw new Error('Failed to extract explanation from LLM response');
       }
     }
     const explanation = cleanText(explanationRaw || '');
@@ -107,6 +218,39 @@ export async function POST(req: NextRequest) {
     } catch (e) {
       console.warn('Search enrichment failed', e);
     }
+
+    // Save sources to database if roadmap context provided
+    // TODO: Uncomment after running `npx prisma generate` and `npx prisma migrate dev`
+    /*
+    if (roadmapId && typeof milestoneIdx === 'number' && typeof subbabIdx === 'number' && sources.length > 0) {
+      try {
+        await prisma.roadmapMaterialSource.upsert({
+          where: {
+            roadmapId_milestoneIdx_subbabIdx: {
+              roadmapId,
+              milestoneIdx,
+              subbabIdx,
+            }
+          },
+          create: {
+            roadmapId,
+            milestoneIdx,
+            subbabIdx,
+            topic,
+            sources: sources as any,
+          },
+          update: {
+            topic,
+            sources: sources as any,
+            updatedAt: new Date(),
+          }
+        });
+        console.log(`Saved sources for roadmap ${roadmapId}, m${milestoneIdx}, s${subbabIdx}`);
+      } catch (e) {
+        console.warn('Failed to save sources to database', e);
+      }
+    }
+    */
 
     return NextResponse.json({ explanation, sources }, { status: 200 });
 

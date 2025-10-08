@@ -41,14 +41,34 @@ export async function GET(req: NextRequest, ctx: any) {
   const content: any = (roadmap as any).content || {};
   const byMilestone: any[][] = Array.isArray(content.materialsByMilestone) ? content.materialsByMilestone : [];
   const materials = byMilestone[m] || [];
-  // Build context strictly from generated materials of this milestone's subbab
+  
+  // Build comprehensive context from ALL content in this milestone's subbab materials
   const contextParts: string[] = materials.map((it, idx) => {
-    const pts = Array.isArray(it.points) && it.points.length ? `\nPoin:\n- ${it.points.join('\n- ')}` : '';
-    const title = String(it.title || '').slice(0, 120);
-    const body = String(it.body || '').slice(0, 2000);
-    return `Subbab ${idx + 1}: ${title}\nBody:\n${body}${pts}`; // limit sizes to keep prompt bounded
+    const title = String(it.title || '').trim();
+    const body = String(it.body || '').trim();
+    
+    // Include points/key takeaways
+    let pointsSection = '';
+    if (Array.isArray(it.points) && it.points.length) {
+      pointsSection = `\n\nPoin-poin Penting:\n${it.points.map((p: string) => `- ${p}`).join('\n')}`;
+    }
+    
+    // Include glossary/terms if available
+    let glossarySection = '';
+    if (Array.isArray(it.glossary) && it.glossary.length) {
+      glossarySection = `\n\nIstilah Penting:\n${it.glossary.map((g: any) => `- ${g.term || g}: ${g.def || g.definition || ''}`).join('\n')}`;
+    }
+    
+    // Include examples if available
+    let examplesSection = '';
+    if (Array.isArray(it.examples) && it.examples.length) {
+      examplesSection = `\n\nContoh:\n${it.examples.map((ex: any, i: number) => `${i + 1}. ${typeof ex === 'string' ? ex : ex.description || ex.text || ''}`).join('\n')}`;
+    }
+    
+    return `=== SUBBAB ${idx + 1}: ${title} ===\n\n${body}${pointsSection}${glossarySection}${examplesSection}\n`;
   });
-  const context = contextParts.join('\n\n---\n\n');
+  const context = contextParts.join('\n---\n\n');
+
 
   const storedQuizzes: any[] = Array.isArray(content.quizzesByMilestone) ? content.quizzesByMilestone : [];
   const parityType: 'mcq' | 'match' = (m % 2 === 0) ? 'mcq' : 'match';
@@ -136,18 +156,39 @@ Konteks Materi:
   try {
     if (parityType === 'mcq') {
       const prompt = new PromptTemplate({
-        template: `Buat PERSIS 5 soal pilihan ganda berbasis konteks berikut (tanpa pengetahuan di luar konteks).
+        template: `Buat PERSIS 5 soal pilihan ganda berbasis materi dari beberapa subbab di konteks berikut.
 Kembalikan HANYA JSON valid dengan format:
 [
  {"q":"...","choices":["A","B","C","D"],"answer":0}
 ]
-Aturan penting:
-- Variasikan tipe soal: minimal 1 definisi/konsep dasar, 1 skenario/aplikasi, 1 perbedaan/perbandingan, 1 identifikasi pernyataan salah/benar, 1 interpretasi/urutan/proses jika konteks memungkinkan.
-- Hindari pertanyaan seperti "Subbab mana yang membahas...", "Bagian mana...", atau yang menanyakan judul/nomor subbab.
-- Pastikan hanya ADA 1 jawaban benar per soal; pilihan lain harus masuk akal dan bersumber dari konteks (bukan mengada-ada di luar konteks).
-- Acak urutan pilihan; jangan gunakan pola jawaban (mis. semua di indeks 0).
-- Tingkat kesulitan pemula-menengah, ringkas, dan dapat diverifikasi langsung dari konteks.
-- Jangan sertakan pembahasan/penjelasan di luar JSON.
+
+PENTING - AMBIL ISI DARI SETIAP SUBBAB:
+- Baca SEMUA subbab yang diberikan dalam konteks
+- Buat soal yang menguji pemahaman ISI dari berbagai subbab
+- Variasikan tipe soal: definisi, fungsi, cara kerja, perbedaan, penerapan
+- Pastikan soal mencakup materi dari beberapa subbab yang berbeda (jangan hanya dari 1 subbab)
+
+CONTOH SOAL YANG BAIK:
+✅ "Apa yang dimaksud dengan X?" (jika X dijelaskan di subbab 1)
+✅ "Bagaimana cara kerja Y?" (jika Y dijelaskan di subbab 2)
+✅ "Apa perbedaan antara A dan B?" (jika A dan B dijelaskan di subbab berbeda)
+✅ "Fungsi utama dari Z adalah..." (jika Z dijelaskan di subbab 3)
+✅ "Kapan sebaiknya menggunakan metode X?" (jika X dijelaskan dalam konteks)
+
+CONTOH SOAL YANG SALAH:
+❌ "Subbab mana yang membahas tentang X?"
+❌ "Di bagian mana dijelaskan tentang Y?"
+❌ "Judul subbab yang membahas Z adalah..."
+❌ "Materi X dibahas pada subbab nomor..."
+
+ATURAN PENTING:
+- Soal harus tentang ISI/KONTEN materi, bukan tentang lokasi/struktur pembahasan
+- Gunakan informasi FAKTUAL dari konteks untuk membuat soal dan pilihan
+- Setiap soal harus punya HANYA 1 jawaban benar
+- Pilihan salah harus masuk akal (bisa dari subbab lain atau variasi konsep)
+- 3-4 pilihan per soal
+- Acak urutan pilihan
+- Tingkat kesulitan pemula-menengah
 
 Konteks Materi:
 {context}
@@ -177,7 +218,7 @@ Konteks Materi:
         const newAnswer = indexed.findIndex(x => x.i === answerIdx);
         return { newChoices, newAnswer: newAnswer >= 0 ? newAnswer : 0 };
       };
-      const badStem = /subbab mana|bagian mana|judul subbab|judul bab|bagian berikut/i;
+      const badStem = /subbab mana|bagian mana|judul subbab|judul bab|bagian berikut|di mana dibahas|materi mana|topik mana|pembahasan mana|dijelaskan di|dibahas pada|subbab yang|bagian yang membahas|termasuk dalam subbab|masuk ke subbab/i;
       const dedupe = new Set<string>();
       const cleaned = items
         .filter((it: any) => it && typeof it.q === 'string' && Array.isArray(it.choices) && typeof it.answer !== 'undefined')

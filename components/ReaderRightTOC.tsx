@@ -25,10 +25,10 @@ export default function ReaderRightTOC({ title = 'Dalam tahap ini', items, curre
   if (!items || items.length === 0) return null;
   const isFixed = variant === 'fixed';
   const desktopAsideClass = isFixed
-    ? 'fixed left-6 top-[calc(6rem+0.5rem)] hidden xl:block w-[22rem] z-20'
+    ? 'fixed left-6 top-28 hidden xl:block w-[22rem] z-20'
     : 'hidden xl:block sticky top-24 z-10 w-full h-[calc(100vh-6rem)] overflow-y-auto pr-1';
   const headerAnimClass = isFixed
-    ? (showHeader ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-1')
+    ? 'opacity-100 translate-y-0'
     : 'opacity-100 translate-y-0';
 
   return (

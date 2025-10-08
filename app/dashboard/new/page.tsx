@@ -147,9 +147,6 @@ export default function NewRoadmapPage() {
   const [activePromptMode, setActivePromptMode] = useState<'simple' | 'advanced'>('simple');
   const [isSaved, setIsSaved] = useState(false);
   const [saving, setSaving] = useState(false);
-  // Model selection: default uses Gemini; alt uses Gpt-5-mini
-  const [useAltModel, setUseAltModel] = useState(false);
-  const [modelMenuOpen, setModelMenuOpen] = useState(false);
   // Chat-like AI edit state (now lives in the left panel after roadmap exists)
   const [chatMessages, setChatMessages] = useState<OwiMessage[]>([]);
   const [chatInput, setChatInput] = useState('');
@@ -353,8 +350,7 @@ export default function NewRoadmapPage() {
         ? analysisJson.cleaned_topic.trim()
         : topicToSend;
 
-      const endpoint = useAltModel ? '/api/generate-roadmap-gh' : '/api/generate-roadmap';
-      const response = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ topic: effectiveTopic, details, promptMode }), });
+      const response = await fetch('/api/generate-roadmap', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ topic: effectiveTopic, details, promptMode }), });
       if (!response.ok) throw new Error(`Server error: ${response.statusText}`);
       const data = await response.json();
       const parsedData = roadmapSchema.safeParse(data);
@@ -789,44 +785,12 @@ export default function NewRoadmapPage() {
                 )}
               </div>
               <div className="sticky bottom-0 left-0 right-0 bg-white dark:bg-black pt-6 pb-2">
-                {/* Model drop-up */}
-                <div className="mb-3 relative">
+                {/* Model AI indicator (read-only) */}
+                <div className="mb-3">
                   <div className="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Model AI</div>
-                  <button
-                    type="button"
-                    disabled={genActive}
-                    aria-haspopup="listbox"
-                    aria-expanded={modelMenuOpen}
-                    onClick={() => setModelMenuOpen((v)=>!v)}
-                    className={`w-full justify-between inline-flex items-center gap-2 border rounded-lg px-3 py-2 text-sm bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 ${genActive ? 'opacity-60 cursor-not-allowed' : 'hover:bg-slate-50 dark:hover:bg-slate-800'}`}
-                  >
-                    <span className="truncate">{useAltModel ? 'Gpt-5-mini' : 'Gemini 1.5 Flash'}</span>
-                    <svg className={`h-4 w-4 transition-transform ${modelMenuOpen ? 'rotate-180' : ''}`} viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fillRule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 10.94l3.71-3.71a.75.75 0 011.08 1.04l-4.25 4.25a.75.75 0 01-1.06 0L5.21 8.27a.75.75 0 01.02-1.06z" clipRule="evenodd"/></svg>
-                  </button>
-                  {modelMenuOpen && (
-                    <div className="absolute bottom-full left-0 right-0 mb-2 z-20 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-lg overflow-hidden">
-                      <ul role="listbox" className="py-1 text-sm">
-                        <li>
-                          <button
-                            type="button"
-                            role="option"
-                            aria-selected={!useAltModel}
-                            className={`w-full text-left px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-800 ${!useAltModel ? 'text-blue-600 font-semibold' : 'text-slate-700 dark:text-slate-200'}`}
-                            onClick={() => { setUseAltModel(false); setModelMenuOpen(false); }}
-                          >Gemini 1.5 Flash</button>
-                        </li>
-                        <li>
-                          <button
-                            type="button"
-                            role="option"
-                            aria-selected={useAltModel}
-                            className={`w-full text-left px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-800 ${useAltModel ? 'text-blue-600 font-semibold' : 'text-slate-700 dark:text-slate-200'}`}
-                            onClick={() => { setUseAltModel(true); setModelMenuOpen(false); }}
-                          >Gpt-5-mini</button>
-                        </li>
-                      </ul>
-                    </div>
-                  )}
+                  <div className="w-full inline-flex items-center gap-2 border rounded-lg px-3 py-2 text-sm bg-slate-50 dark:bg-slate-900/50 border-slate-300 dark:border-slate-700">
+                    <span className="truncate">Gemini 2.5 Flash</span>
+                  </div>
                 </div>
                 <button
                   type="submit"

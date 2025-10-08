@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/auth.config';
-import { githubChatCompletion } from '@/lib/ai/githubModels';
+import { ChatGoogleGenerativeAI } from '@langchain/google-genai';
+import { HarmBlockThreshold, HarmCategory } from '@google/generative-ai';
 import { assertSameOrigin, sanitizeString } from '@/lib/security';
 import { prisma } from '@/lib/prisma';
 
@@ -51,7 +52,22 @@ Aturan:
 
 MATERI:
 ${ctx}`.slice(0, 6000);
-  const raw = String(await githubChatCompletion([{ role: 'user', content: prompt } as any])).trim();
+
+  // Use Gemini 2.5 Flash instead of GitHub Models
+  const model = new ChatGoogleGenerativeAI({
+    model: "gemini-2.5-flash",
+    apiKey: process.env.GOOGLE_API_KEY,
+    temperature: 0.3,
+    safetySettings: [
+      { category: HarmCategory.HARM_CATEGORY_HARASSMENT, threshold: HarmBlockThreshold.BLOCK_NONE },
+      { category: HarmCategory.HARM_CATEGORY_HATE_SPEECH, threshold: HarmBlockThreshold.BLOCK_NONE },
+      { category: HarmCategory.HARM_CATEGORY_SEXUALLY_EXPLICIT, threshold: HarmBlockThreshold.BLOCK_NONE },
+      { category: HarmCategory.HARM_CATEGORY_DANGEROUS_CONTENT, threshold: HarmBlockThreshold.BLOCK_NONE },
+    ],
+  });
+  
+  const response = await model.invoke([{ role: 'user', content: prompt }]);
+  const raw = String(response.content || '').trim();
     let parsed: any = null;
     try { parsed = JSON.parse(raw); } catch {
       // try to extract the first JSON object/array blob
