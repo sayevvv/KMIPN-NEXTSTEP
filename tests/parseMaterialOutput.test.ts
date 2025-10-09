@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { parseMaterialOutput, sanitizeReference } from '../app/api/roadmaps/[id]/prepare-materials/route';
+import { parseMaterialOutput, sanitizeReference } from '../lib/materialParsing';
 
 test('parseMaterialOutput splits body and points correctly', () => {
   const input = `Body:\nNode.js adalah runtime JavaScript berbasis V8 yang memungkinkan eksekusi di sisi server.\n\nPoin:\n- Menyediakan event loop non-blocking.\n- Memanfaatkan ekosistem npm yang luas.\n- cocok untuk aplikasi realtime.`;

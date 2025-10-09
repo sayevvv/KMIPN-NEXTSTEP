@@ -10,7 +10,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { ChatGoogleGenerativeAI } from "@langchain/google-genai";
-import { explanationSchema, archetypePrompts, resolveArchetype } from "@/lib/prompts";
+import { explanationParser, archetypePrompts, resolveArchetype } from "@/lib/prompts";
 import { search } from "@/lib/search";
 import { prisma } from "@/lib/prisma";
 
@@ -74,47 +74,6 @@ function safeJsonParse(text: string): any {
   return null;
 }
 
-async function generateExplanationWithRetries(
-  model: ChatGoogleGenerativeAI,
-  promptTemplate: any,
-  topic: string,
-  details: string
-): Promise<string> {
-  const maxAttempts = 3;
-  let lastError: any = null;
-
-  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    try {
-      const formatted = await promptTemplate.format({ topic, details });
-      try {
-        const structured = await model.withStructuredOutput(explanationSchema).invoke(
-          [{ role: 'user', content: formatted }] as any
-        );
-        if (structured && typeof structured.explanation === 'string') {
-          return structured.explanation;
-        }
-      } catch (structuredError: any) {
-        console.warn('⚠️ Structured output attempt failed:', structuredError?.message || structuredError);
-      }
-
-      const response = await model.invoke([{ role: 'user', content: formatted }] as any);
-      const rawText = extractTextFromResponse(response);
-      const explanation = extractExplanationFromText(rawText);
-      if (explanation) {
-        return explanation;
-      }
-
-      throw new Error('No valid explanation field found');
-    } catch (err: any) {
-      lastError = err;
-      console.warn(`⚠️ Explanation generation attempt ${attempt} failed:`, err?.message || err);
-      await new Promise((resolve) => setTimeout(resolve, 200 * attempt));
-    }
-  }
-
-  throw new Error(`Failed to extract explanation after ${maxAttempts} attempts: ${lastError?.message || lastError}`);
-}
-
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
@@ -155,14 +114,92 @@ export async function POST(req: NextRequest) {
     // Archetype classification
     const archetype = classifyTopic(topic, details);
     const promptTemplate = archetypePrompts[archetype];
-
+    
     const model = new ChatGoogleGenerativeAI({
-      model: "gemini-2.5-pro",
+      model: "gemini-2.5-flash",
       apiKey: process.env.GOOGLE_API_KEY,
-      temperature: 0.7,
+      temperature: 0.7, // Beri sedikit lebih banyak kreativitas untuk penjelasan
     });
-
-    const explanationRaw = await generateExplanationWithRetries(model, promptTemplate, topic, details);
+    
+    const chain = promptTemplate.pipe(model).pipe(explanationParser);
+    let explanationRaw: string = '';
+    try {
+      const result = await chain.invoke({ topic, details });
+      explanationRaw = result.explanation || '';
+    } catch (e: any) {
+      // Fallback: model mungkin mengembalikan JSON terbungkus blok ```json ... ``` sehingga parser gagal.
+      console.warn('⚠️ StructuredOutputParser failed, trying manual extraction:', e.message);
+      
+      const llmOutput: string | undefined = e?.llmOutput || e?.output || e?.message;
+      
+      if (llmOutput) {
+        // Try safe JSON parse with sanitization
+        const parsed = safeJsonParse(llmOutput);
+        if (parsed && typeof parsed.explanation === 'string') {
+          explanationRaw = parsed.explanation;
+          console.log('✅ Recovered explanation from error output via safeJsonParse');
+        } else {
+          // Try to strip markdown code blocks
+          const stripped = llmOutput
+            .replace(/^```[a-zA-Z]*\n?/,'')
+            .replace(/```\s*$/,'')
+            .replace(/^[^\{]*({[\s\S]*?)$/,'$1')
+            .trim();
+          
+          const parsedStripped = safeJsonParse(stripped);
+          if (parsedStripped && typeof parsedStripped.explanation === 'string') {
+            explanationRaw = parsedStripped.explanation;
+            console.log('✅ Recovered explanation from stripped output via safeJsonParse');
+          } else {
+            // Extract JSON object manually
+            const jsonObj = extractFirstJsonObject(stripped);
+            if (jsonObj) {
+              const parsedObj = safeJsonParse(jsonObj);
+              if (parsedObj && typeof parsedObj.explanation === 'string') {
+                explanationRaw = parsedObj.explanation;
+                console.log('✅ Recovered explanation from extracted JSON object');
+              }
+            }
+          }
+        }
+      }
+      
+      // Final fallback: invoke model directly
+      if (!explanationRaw) {
+        console.warn('⚠️ All parsing methods failed, invoking model directly...');
+        try {
+          const directResponse = await model.invoke([
+            { role: 'user', content: await promptTemplate.format({ topic, details }) }
+          ]);
+          const rawText = String(directResponse.content || '').trim();
+          
+          const parsedDirect = safeJsonParse(rawText);
+          if (parsedDirect && typeof parsedDirect.explanation === 'string') {
+            explanationRaw = parsedDirect.explanation;
+            console.log('✅ Recovered explanation from direct invocation');
+          } else {
+            // Try code block extraction
+            const jsonMatch = rawText.match(/```json\s*(\{[\s\S]*?\})\s*```/) || 
+                             rawText.match(/\{[\s\S]*"explanation"[\s\S]*?\}/);
+            if (jsonMatch) {
+              const jsonStr = jsonMatch[1] || jsonMatch[0];
+              const parsedMatch = safeJsonParse(jsonStr);
+              if (parsedMatch && typeof parsedMatch.explanation === 'string') {
+                explanationRaw = parsedMatch.explanation;
+                console.log('✅ Recovered explanation from code block extraction');
+              }
+            }
+          }
+        } catch (directError) {
+          console.error('❌ Direct model invocation also failed', directError);
+        }
+      }
+      
+      if (!explanationRaw) {
+        console.error('❌ All recovery methods failed');
+        throw new Error('Failed to extract explanation from LLM response');
+      }
+    }
     const explanation = cleanText(explanationRaw || '');
 
     // Refined search query
@@ -177,26 +214,7 @@ export async function POST(req: NextRequest) {
         const brevityBonus = url.length < 90 ? 0.5 : 0;
         return { ...r, _score: authorityScore + brevityBonus };
       }).sort((a,b) => b._score - a._score);
-      const seen = new Set<string>();
-      const unique = [] as { title: string; url: string }[];
-      for (const item of ranked) {
-        if (!item.link) continue;
-        try {
-          const normalized = new URL(item.link);
-          normalized.hash = '';
-          const key = normalized.toString();
-          if (seen.has(key)) continue;
-          seen.add(key);
-          unique.push({ title: (item.title || 'Sumber').trim(), url: key });
-        } catch {
-          const fallbackUrl = item.link.trim();
-          if (!fallbackUrl || seen.has(fallbackUrl)) continue;
-          seen.add(fallbackUrl);
-          unique.push({ title: (item.title || 'Sumber').trim(), url: fallbackUrl });
-        }
-        if (unique.length >= 3) break;
-      }
-      sources = unique;
+      sources = ranked.filter(r => !!r.link).slice(0,3).map(r => ({ title: (r.title || 'Sumber').trim(), url: r.link }));
     } catch (e) {
       console.warn('Search enrichment failed', e);
     }
@@ -283,51 +301,4 @@ function buildSearchQuery(topic: string): string {
   if (/analisis|analysis|studi kasus|swot|pestel|pestle|porters/.test(lower)) return `${base} analisis mendalam`; 
   if (/daftar|list|garis waktu|timeline|tabel|table/.test(lower)) return `${base} referensi ringkas`; 
   return `${base} penjelasan dasar`;
-}
-
-function extractTextFromResponse(response: any): string {
-  if (!response) return '';
-  const content = (response as any).content ?? response;
-  if (typeof content === 'string') return content.trim();
-  if (Array.isArray(content)) {
-    return content
-      .map((part) => {
-        if (!part) return '';
-        if (typeof part === 'string') return part;
-        if (typeof part.text === 'string') return part.text;
-        if (typeof part.content === 'string') return part.content;
-        if (typeof part.json === 'string') return part.json;
-        if (typeof part.json === 'object') return JSON.stringify(part.json);
-        return '';
-      })
-      .join('')
-      .trim();
-  }
-  if (typeof content === 'object') {
-    if (typeof content.text === 'string') return content.text.trim();
-    if (typeof content.response === 'string') return content.response.trim();
-    if (content.json) {
-      return typeof content.json === 'string' ? content.json.trim() : JSON.stringify(content.json);
-    }
-  }
-  return String(content ?? '').trim();
-}
-
-function extractExplanationFromText(rawText: string): string | null {
-  if (!rawText) return null;
-  const candidates: string[] = [];
-  const codeBlock = rawText.match(/```json\s*([\s\S]*?)```/i);
-  if (codeBlock && codeBlock[1]) candidates.push(codeBlock[1]);
-  const firstObject = extractFirstJsonObject(rawText);
-  if (firstObject) candidates.push(firstObject);
-  candidates.push(rawText);
-
-  for (const candidate of candidates) {
-    const parsed = safeJsonParse(candidate);
-    if (parsed && typeof parsed.explanation === 'string') {
-      return parsed.explanation;
-    }
-  }
-
-  return null;
 }
