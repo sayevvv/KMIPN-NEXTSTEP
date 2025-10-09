@@ -11,6 +11,7 @@ import { PromptTemplate } from '@langchain/core/prompts';
 import { githubChatCompletion } from '@/lib/ai/githubModels';
 import { assertSameOrigin } from '@/lib/security';
 import { deriveMatchingPairs } from '@/lib/quiz';
+import { QuizPayload } from '@/lib/quizServer';
 
 type McqQuestion = { q: string; choices: string[]; answer: number };
 
@@ -236,6 +237,7 @@ export async function GET(req: NextRequest, ctx: any) {
   const url = new URL(req.url);
   const m = Number(url.searchParams.get('m') || '0');
   const force = url.searchParams.get('force') === '1';
+  const parityType: 'mcq' | 'match' = m % 2 === 0 ? 'mcq' : 'match';
 
   const roadmap = await (prisma as any).roadmap.findFirst({ where: { id, userId } });
   if (!roadmap) return NextResponse.json({ error: 'Not found' }, { status: 404 });
