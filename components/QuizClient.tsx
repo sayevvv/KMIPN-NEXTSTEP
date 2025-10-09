@@ -11,6 +11,8 @@ type Question = {
   answer: number;
 };
 
+type ChoiceEntry = { index: number; text: string; isCorrect: boolean };
+
 type QuizClientProps = {
   roadmapId: string;
   milestoneIndex: number;
@@ -39,22 +41,24 @@ export default function QuizClient({ roadmapId, milestoneIndex, topic: _topic, n
   const storageKey = React.useMemo(() => `quizState:${roadmapId}:${milestoneIndex}`, [roadmapId, milestoneIndex]);
   const restoredRef = React.useRef(false);
 
-  const allAnswered = React.useMemo(() => {
-    if (!questions.length) return false;
-    for (let i = 0; i < questions.length; i++) {
-      if (typeof answers[i] !== "number") return false;
-    }
-    return true;
-  }, [answers, questions]);
-
   const MAX_WORDS = 120;
-  const truncateWords = (text: string, maxWords = MAX_WORDS) => {
+  const truncateWords = React.useCallback((text: string, maxWords = MAX_WORDS) => {
     const words = text.trim().split(/\s+/);
     if (words.length <= maxWords) return text.trim();
     return words.slice(0, maxWords).join(" ") + "…";
-  };
+  }, []);
 
-  const buildAnalysisMCQ = (qs: Question[], ans: Record<number, number>, exps: string[] | null, sc: number) => {
+  const stripChoicePrefix = React.useCallback((text: string) => {
+    const trimmed = String(text ?? "").trim();
+    if (!trimmed) return "";
+    const withoutPrefix = trimmed
+      .replace(/^\s*([A-Za-z]|[0-9])[\.\)\-:]\s+/, "")
+      .replace(/^\s*([A-Za-z]|[0-9])\s{2,}/, "")
+      .trim();
+    return withoutPrefix || trimmed;
+  }, []);
+
+  const buildAnalysisMCQ = React.useCallback((qs: Question[], ans: Record<number, number>, exps: string[] | null, sc: number) => {
     const total = qs.length;
     const correctIdx: number[] = [];
     const wrongIdx: number[] = [];
@@ -77,75 +81,126 @@ export default function QuizClient({ roadmapId, milestoneIndex, topic: _topic, n
     }
     parts.push("Saran: fokus pada konsep dasar yang keliru, lalu ulangi kuis untuk menguatkan pemahaman.");
     return truncateWords(parts.join(" "), MAX_WORDS);
-  };
+  }, [truncateWords]);
 
-  React.useEffect(() => {
-    let active = true;
-    (async () => {
-      setLoading(true);
-      setError(null);
-      setToast(null);
-      try {
-        const res = await fetch(`/api/roadmaps/${roadmapId}/quiz?m=${milestoneIndex}`);
-        if (!res.ok) throw new Error("Gagal membuat kuis");
-        const data = await res.json();
-        if (!active) return;
-        const normalized: Question[] = Array.isArray(data?.questions)
-          ? data.questions
-              .filter((item: any) => item && typeof item.q === "string" && Array.isArray(item.choices) && typeof item.answer === "number")
-              .map((item: any) => ({
-                q: String(item.q).trim(),
-                choices: item.choices.map((choice: any) => String(choice)),
-                answer: Math.max(0, Math.min(item.choices.length - 1, Number(item.answer) || 0)),
-              }))
-          : [];
-        setQuestions(normalized);
+  const resetAll = React.useCallback(() => {
+    setSubmitted(false);
+    setScore(null);
+    setExplanations(null);
+    setAnalysisText(null);
+    setAnalysisLoading(false);
+    setLocked(false);
+    setAnswers({});
+    setToast(null);
+    try {
+      localStorage.removeItem(storageKey);
+    } catch {}
+  }, [storageKey]);
 
-        // Attempt to restore previous state from storage (once)
-        try {
-          if (!restoredRef.current) {
-            const raw = typeof window !== "undefined" ? localStorage.getItem(storageKey) : null;
-            if (raw) {
-              const saved = JSON.parse(raw);
-              if (saved && typeof saved === "object") {
-                setAnswers(saved.answers || {});
-                if (saved.submitted) {
-                  setSubmitted(true);
-                  setLocked(true);
-                  const sc = typeof saved.score === "number" ? saved.score : 0;
-                  setScore(sc);
-                  // quick local analysis without explanations
-                  try {
-                    setAnalysisText(buildAnalysisMCQ(normalized, saved.answers || {}, null, sc));
-                  } catch {}
-                  setAnalysisLoading(false);
+  const loadQuiz = React.useCallback(async ({ force = false }: { force?: boolean } = {}) => {
+    if (force) {
+      resetAll();
+      restoredRef.current = false;
+    }
+    setLoading(true);
+    setError(null);
+    setToast(null);
+    try {
+      const params = new URLSearchParams({ m: String(milestoneIndex) });
+      if (force) params.set("force", "1");
+      const res = await fetch(`/api/roadmaps/${roadmapId}/quiz?${params.toString()}`, { cache: "no-store" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data?.error || "Gagal membuat kuis");
+      }
+      const normalized: Question[] = Array.isArray(data?.questions)
+        ? data.questions
+            .filter((item: any) => item && typeof item.q === "string" && Array.isArray(item.choices) && typeof item.answer === "number")
+            .map((item: any) => {
+              const rawAnswer = Math.max(0, Math.min(Array.isArray(item.choices) ? item.choices.length - 1 : 0, Number(item.answer) || 0));
+              const entries: ChoiceEntry[] = Array.isArray(item.choices)
+                ? item.choices
+                    .map((choice: any, idx: number): ChoiceEntry => ({ index: idx, text: stripChoicePrefix(choice), isCorrect: idx === rawAnswer }))
+                    .filter((entry: ChoiceEntry) => Boolean(entry.text))
+                : [];
+              if (entries.length < 3) return null;
+              let trimmed: ChoiceEntry[] = entries.slice(0, 4);
+              if (!trimmed.some((entry: ChoiceEntry) => entry.isCorrect)) {
+                const correctEntry = entries.find((entry: ChoiceEntry) => entry.isCorrect);
+                if (correctEntry) {
+                  const others = entries.filter((entry: ChoiceEntry) => entry.index !== correctEntry.index);
+                  trimmed = [correctEntry, ...others.slice(0, 3)];
+                  trimmed.sort((a: ChoiceEntry, b: ChoiceEntry) => a.index - b.index);
                 }
+              }
+              const answer = trimmed.findIndex((entry: ChoiceEntry) => entry.isCorrect);
+              if (answer < 0) return null;
+              return {
+                q: String(item.q).trim(),
+                choices: trimmed.map((entry: ChoiceEntry) => entry.text),
+                answer,
+              };
+            })
+            .filter(Boolean) as Question[]
+        : [];
+      setQuestions(normalized);
+
+      // Attempt to restore previous state from storage (once)
+      try {
+        if (!restoredRef.current) {
+          const raw = typeof window !== "undefined" ? localStorage.getItem(storageKey) : null;
+          if (raw) {
+            const saved = JSON.parse(raw);
+            if (saved && typeof saved === "object") {
+              setAnswers(saved.answers || {});
+              if (saved.submitted) {
+                setSubmitted(true);
+                setLocked(true);
+                const sc = typeof saved.score === "number" ? saved.score : 0;
+                setScore(sc);
+                try {
+                  setAnalysisText(buildAnalysisMCQ(normalized, saved.answers || {}, null, sc));
+                } catch {}
+                setAnalysisLoading(false);
               }
             }
           }
-        } catch {}
-        restoredRef.current = true;
+        }
+      } catch {}
+      restoredRef.current = true;
 
-        // Load previous score if exists on progress
-        try {
-          const prog = await fetch(`/api/roadmaps/${roadmapId}/progress`);
-          if (prog.ok) {
-            const pj = await prog.json();
-            const prev = pj?.completedTasks?.[`quiz-m-${milestoneIndex}`]?.score;
-            if (typeof prev === "number") setLastSavedScore(prev);
-          }
-        } catch {}
-      } catch (e: any) {
-        if (!active) return;
-        setError(e?.message || "Gagal memuat kuis");
-      } finally {
-        if (active) setLoading(false);
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, [roadmapId, milestoneIndex, storageKey]);
+      // Load previous score if exists on progress
+      try {
+        const prog = await fetch(`/api/roadmaps/${roadmapId}/progress`);
+        if (prog.ok) {
+          const pj = await prog.json();
+          const prev = pj?.completedTasks?.[`quiz-m-${milestoneIndex}`]?.score;
+          if (typeof prev === "number") setLastSavedScore(prev);
+        }
+      } catch {}
+    } catch (e: any) {
+      setQuestions([]);
+      setError(e?.message || "Gagal memuat kuis");
+    } finally {
+      setLoading(false);
+    }
+  }, [buildAnalysisMCQ, milestoneIndex, resetAll, roadmapId, storageKey, stripChoicePrefix]);
+
+  const allAnswered = React.useMemo(() => {
+    if (!questions.length) return false;
+    for (let i = 0; i < questions.length; i++) {
+      if (typeof answers[i] !== "number") return false;
+    }
+    return true;
+  }, [answers, questions]);
+
+  const handleRegenerate = React.useCallback(() => {
+    loadQuiz({ force: true });
+  }, [loadQuiz]);
+
+  React.useEffect(() => {
+    loadQuiz();
+  }, [loadQuiz]);
 
   // Persist state changes to localStorage
   React.useEffect(() => {
@@ -211,24 +266,28 @@ export default function QuizClient({ roadmapId, milestoneIndex, topic: _topic, n
     }
   };
 
-  const resetAll = React.useCallback(() => {
-    setSubmitted(false);
-    setScore(null);
-    setExplanations(null);
-    setAnalysisText(null);
-    setAnalysisLoading(false);
-    setLocked(false);
-    setAnswers({});
-    setToast(null);
-    try {
-      localStorage.removeItem(storageKey);
-    } catch {}
-  }, [storageKey]);
-
   if (loading) return <div className="text-slate-500">Membuat kuis…</div>;
-  if (error) return <div className="text-red-600">{error}</div>;
+  if (error) {
+    return (
+      <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-red-700">
+        <p className="font-semibold">{error}</p>
+        <p className="mt-1 text-sm">Klik generate ulang untuk mencoba membuat kuis baru.</p>
+        <button onClick={handleRegenerate} className="mt-4 inline-flex items-center rounded-md bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700" disabled={loading}>
+          Generate Ulang
+        </button>
+      </div>
+    );
+  }
   if (!questions.length) {
-    return <div className="text-slate-500">Kuis belum tersedia.</div>;
+    return (
+      <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-slate-700">
+        <p className="font-medium">Kuis belum tersedia untuk milestone ini.</p>
+        <p className="mt-1 text-sm">Coba generate ulang jika materi sudah lengkap.</p>
+        <button onClick={handleRegenerate} className="mt-4 inline-flex items-center rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700" disabled={loading}>
+          Generate Ulang
+        </button>
+      </div>
+    );
   }
 
   return (
@@ -311,7 +370,7 @@ export default function QuizClient({ roadmapId, milestoneIndex, topic: _topic, n
                     disabled={locked || submitted}
                     onChange={() => setAnswers((prev) => ({ ...prev, [i]: ci }))}
                   />
-                  <span>{c}</span>
+                  <span>{stripChoicePrefix(c)}</span>
                 </label>
               ))}
             </div>
@@ -319,11 +378,12 @@ export default function QuizClient({ roadmapId, milestoneIndex, topic: _topic, n
               (() => {
                 const isCorrect = answers[i] === q.answer;
                 const scheme = isCorrect ? "bg-green-50 text-green-800 border-green-200" : "bg-red-50 text-red-800 border-red-200";
+                const correctChoice = stripChoicePrefix(q.choices[q.answer] ?? "");
                 return (
                   <div className={`mt-3 rounded-md border p-3 text-sm ${scheme}`}>
                     <div className="font-semibold mb-1">{isCorrect ? "Benar" : "Salah"}</div>
                     <p className="mb-1">
-                      <span className="font-medium">Kunci:</span> {q.choices[q.answer]}
+                      <span className="font-medium">Kunci:</span> {correctChoice}
                     </p>
                     {explanations && explanations[i] && <p>{explanations[i]}</p>}
                   </div>

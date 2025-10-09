@@ -33,6 +33,7 @@ export async function GET(req: NextRequest, ctx: any) {
   if (!userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   const url = new URL(req.url);
   const m = Number(url.searchParams.get('m') || '0');
+  const force = url.searchParams.get('force') === '1';
 
   const roadmap = await (prisma as any).roadmap.findFirst({ where: { id, userId } });
   if (!roadmap) return NextResponse.json({ error: 'Not found' }, { status: 404 });
@@ -62,7 +63,7 @@ export async function GET(req: NextRequest, ctx: any) {
     existingPayload = { type: 'mcq', data: stored.data as McqQuestion[] };
   }
 
-  if (existingPayload) {
+  if (!force && existingPayload) {
     if (!isLowQualityMcq(existingPayload.data)) {
       if (Array.isArray(stored)) {
         await persistQuiz(existingPayload);

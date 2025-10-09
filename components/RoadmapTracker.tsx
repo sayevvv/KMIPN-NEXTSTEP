@@ -115,30 +115,7 @@ export default function RoadmapTracker({ roadmapId }: { roadmapId: string }) {
   const milestones: Array<{ timeframe: string; topic: string; subbab?: string[]; sub_tasks?: Array<string | { task: string; type?: string }> }>
     = useMemo(() => (roadmap?.content?.milestones || []) as any, [roadmap]);
 
-  // Helper: determine if milestone mi can be accessed (previous milestone complete + quiz exists)
-  const getGateForMilestone = useCallback((mi: number) => {
-    try {
-      if (mi <= 0) return { ok: true } as const;
-      const prev = mi - 1;
-      const prevMilestone = (milestones as any[])[prev] || {};
-      const expected = Array.isArray(prevMilestone.subbab)
-        ? prevMilestone.subbab.length
-        : (Array.isArray(prevMilestone.sub_tasks) ? prevMilestone.sub_tasks.length : 0);
-      const tasks = (progress?.completedTasks || {}) as Record<string, any>;
-      for (let i = 0; i < expected; i++) {
-        if (!tasks[`m-${prev}-t-${i}`]) {
-          return { ok: false, reason: 'need-nodes', index: i as number, href: `/dashboard/roadmaps/${(roadmap as any).id}/read?m=${prev}&s=${i}` } as const;
-        }
-      }
-      const quizKey = `quiz-m-${prev}`;
-      if (!tasks[quizKey]) {
-        return { ok: false, reason: 'need-quiz', href: `/dashboard/roadmaps/${(roadmap as any).id}/quiz?m=${prev}` } as const;
-      }
-      return { ok: true } as const;
-    } catch {
-      return { ok: true } as const;
-    }
-  }, [milestones, progress, roadmap]);
+  // Helper: milestone access is now unrestricted; always return ok.
 
   // Determine if materials are ready for publishing (client-side hint; server enforces again)
   const materialsReady = useMemo(() => {
@@ -173,6 +150,7 @@ export default function RoadmapTracker({ roadmapId }: { roadmapId: string }) {
   const triggerFirstMilestoneGeneration = useCallback(async () => {
     setFirstMilestoneError(null);
     setFirstMilestoneGenerating(true);
+    setMilestoneGenerating(prev => ({ ...prev, 0: true }));
     try {
       const res = await fetch(`/api/roadmaps/${roadmapId}/prepare-materials?m=0`, { method: 'POST' });
       if (!res.ok) {
@@ -195,6 +173,7 @@ export default function RoadmapTracker({ roadmapId }: { roadmapId: string }) {
       setFirstMilestoneError(e.message || 'Gagal generate milestone pertama');
     } finally {
       setFirstMilestoneGenerating(false);
+      setMilestoneGenerating(prev => ({ ...prev, 0: false }));
     }
   }, [roadmapId, show, hasShownFirstToast]);
 
@@ -742,16 +721,6 @@ export default function RoadmapTracker({ roadmapId }: { roadmapId: string }) {
                 openMilestoneModal(m, mi);
               }}
               onSubbabClick={(mi: number, si: number) => {
-                const gate = getGateForMilestone(mi);
-                if (!gate.ok) {
-                  if (gate.reason === 'need-nodes') {
-                    show({ type: 'info', title: 'Selesaikan materi dulu', message: 'Tuntaskan semua subbab pada milestone sebelumnya terlebih dahulu.' });
-                  } else {
-                    show({ type: 'info', title: 'Kerjakan kuis', message: 'Selesaikan kuis pada milestone sebelumnya untuk membuka tahap ini.' });
-                  }
-                  if (gate.href) router.push(gate.href);
-                  return;
-                }
                 router.push(`/dashboard/roadmaps/${(roadmap as any).id}/read?m=${mi}&s=${si}`);
               }}
               startButtonLabel="Detail"
@@ -843,8 +812,6 @@ export default function RoadmapTracker({ roadmapId }: { roadmapId: string }) {
                       const mats: any[][] = Array.isArray((roadmap as any)?.content?.materialsByMilestone) ? (roadmap as any).content.materialsByMilestone : [];
                       const nodeMaterial = mats?.[mi]?.[ti];
                       const materialReady = !!nodeMaterial;
-                      const gate = getGateForMilestone(mi);
-                      const locked = !gate.ok;
                       return (
                         <li key={ti} className="flex items-center gap-3 px-5 py-3 group">
                           {done ? (
@@ -854,21 +821,12 @@ export default function RoadmapTracker({ roadmapId }: { roadmapId: string }) {
                           ) : (
                             <span className="h-5 w-5 inline-flex items-center justify-center rounded-full border border-slate-300 text-slate-300" title="Belum tersedia">•</span>
                           )}
-                          {materialReady && !locked ? (
+                          {materialReady ? (
                             <Link href={`/dashboard/roadmaps/${(roadmap as any).id}/read?m=${mi}&s=${ti}`} className="flex-1 text-slate-800 dark:text-neutral-200 hover:underline truncate">{label}</Link>
-                          ) : materialReady && locked ? (
-                            <button
-                              type="button"
-                              onClick={() => { if (gate.href) router.push(gate.href); }}
-                              className="flex-1 text-left text-slate-500 dark:text-neutral-500 truncate hover:underline"
-                              title={gate.reason === 'need-nodes' ? 'Selesaikan subbab milestone sebelumnya' : 'Selesaikan kuis milestone sebelumnya'}
-                            >{label}</button>
                           ) : (
                             <span className="flex-1 text-slate-500 dark:text-neutral-500 truncate">{label}</span>
                           )}
-                          {locked ? (
-                            <span className="text-[10px] uppercase tracking-wide bg-slate-100 dark:bg-[#1a1a1a] text-slate-500 dark:text-neutral-400 px-2 py-0.5 rounded">Terkunci</span>
-                          ) : !materialReady && (
+                          {!materialReady && (
                             <span className="text-[10px] uppercase tracking-wide bg-slate-100 dark:bg-[#1a1a1a] text-slate-500 dark:text-neutral-400 px-2 py-0.5 rounded">Belum</span>
                           )}
                         </li>
@@ -911,7 +869,10 @@ export default function RoadmapTracker({ roadmapId }: { roadmapId: string }) {
                           )}
                           <span className="text-sm">Milestone {m.topic}</span>
                           {complete && (
-                            <Link href={`/dashboard/roadmaps/${(roadmap as any).id}/quiz?m=${mi}`} className="text-xs underline decoration-dotted">
+                            <Link
+                              href={`/dashboard/roadmaps/${(roadmap as any).id}/quiz?m=${mi}&returnTo=${encodeURIComponent(`/dashboard/roadmaps/${(roadmap as any).id}`)}`}
+                              className="text-xs underline decoration-dotted"
+                            >
                               {quizDone ? `Kuis selesai${quizScore !== null ? ` (${quizScore}%)` : ''}` : (hasQuizStored ? 'Kuis siap' : 'Kuis')}
                             </Link>
                           )}

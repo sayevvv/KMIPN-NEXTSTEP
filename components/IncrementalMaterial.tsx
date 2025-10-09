@@ -34,7 +34,14 @@ function createMarkdownComponents(paragraphClass: string, paragraphTag: 'p' | 's
     p: ({ children }) => <Paragraph className={paragraphClass}>{children}</Paragraph>,
     strong: ({ children }) => <strong className="font-semibold text-slate-900">{children}</strong>,
     em: ({ children }) => <em className="italic text-slate-700">{children}</em>,
-  code: ({ inline, className, children, ...props }: any) => {
+    img: ({ className, ...props }) => {
+      const merged = [
+        'mt-4 rounded-lg w-full max-w-full object-contain pr-4 sm:pr-6 lg:pr-10',
+        typeof className === 'string' ? className : ''
+      ].join(' ').trim();
+      return <img className={merged} {...props} />;
+    },
+    code: ({ inline, className, children, ...props }: any) => {
       const content = String(children).replace(/\n$/, '');
       if (inline) {
         return (
@@ -52,19 +59,19 @@ function createMarkdownComponents(paragraphClass: string, paragraphTag: 'p' | 's
         </pre>
       );
     },
-    ul: ({ children }) => <ul className="mt-3 ml-5 list-disc space-y-1 text-slate-700">{children}</ul>,
-    ol: ({ children }) => <ol className="mt-3 ml-5 list-decimal space-y-1 text-slate-700">{children}</ol>,
-    li: ({ children }) => <li className="leading-6 text-slate-700">{children}</li>,
+    ul: ({ children }) => <ul className="mt-3 ml-5 list-disc space-y-1 text-slate-700 pr-4 sm:pr-6 lg:pr-10 text-justify">{children}</ul>,
+    ol: ({ children }) => <ol className="mt-3 ml-5 list-decimal space-y-1 text-slate-700 pr-4 sm:pr-6 lg:pr-10 text-justify">{children}</ol>,
+    li: ({ children }) => <li className="leading-6 text-slate-700 pr-2 sm:pr-6 lg:pr-10 text-justify">{children}</li>,
     blockquote: ({ children }) => (
-      <blockquote className="border-l-4 border-slate-200 pl-4 italic text-slate-600">{children}</blockquote>
+      <blockquote className="border-l-4 border-slate-200 pl-4 pr-4 sm:pr-6 lg:pr-10 italic text-slate-600 text-justify">{children}</blockquote>
     ),
-    h2: ({ children }) => <h2 className="mt-6 text-lg font-semibold text-slate-900">{children}</h2>,
-    h3: ({ children }) => <h3 className="mt-4 text-base font-semibold text-slate-900">{children}</h3>,
+    h2: ({ children }) => <h2 className="mt-6 text-lg font-semibold text-slate-900 pr-4 sm:pr-6 lg:pr-10">{children}</h2>,
+    h3: ({ children }) => <h3 className="mt-4 text-base font-semibold text-slate-900 pr-4 sm:pr-6 lg:pr-10">{children}</h3>,
     hr: () => <hr className="my-6 border-slate-200" />,
   } as Components;
 }
 
-const bodyMarkdownComponents = createMarkdownComponents('mb-4 leading-7 text-slate-700 text-justify');
+const bodyMarkdownComponents = createMarkdownComponents('mb-4 leading-7 text-slate-700 text-justify pr-4 sm:pr-6 lg:pr-10');
 const pointMarkdownComponents = createMarkdownComponents('font-semibold text-slate-800', 'span');
 
 interface MaterialNode {

@@ -1,107 +1,230 @@
 "use client";
-import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
 
-type TocVariant = 'fixed' | 'static';
+import Link from "next/link";
+import { useState } from "react";
+import { ArrowLeft, List, X, Trophy } from "lucide-react";
 
-export default function ReaderRightTOC({ title = 'Dalam tahap ini', items, currentIndex, variant = 'fixed' }: { title?: string; items: Array<{ label: string; href: string }>; currentIndex: number; variant?: TocVariant }) {
-  const [showHeader, setShowHeader] = useState(false);
+type ReaderOutlineNode = {
+  label: string;
+  href: string;
+  generated: boolean;
+  isActive: boolean;
+  isQuiz?: boolean;
+};
+
+type ReaderOutlineSection = {
+  label: string;
+  generated: boolean;
+  nodes: ReaderOutlineNode[];
+};
+
+type ReaderOutlineHeader = {
+  backHref: string;
+  roadmapTitle: string;
+  indicator?: string;
+};
+
+interface ReaderRightTOCProps {
+  header: ReaderOutlineHeader;
+  sections: ReaderOutlineSection[];
+}
+
+export default function ReaderRightTOC({ header, sections }: ReaderRightTOCProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const lastY = useRef(0);
-
-  useEffect(() => {
-    lastY.current = window.scrollY || 0;
-    const onScroll = () => {
-      const y = window.scrollY || 0;
-      const dy = y - lastY.current;
-      if (dy < -8) setShowHeader(true); // scrolling up
-      else if (dy > 8) setShowHeader(false); // scrolling down
-      lastY.current = y;
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
-
-  if (!items || items.length === 0) return null;
-  const isFixed = variant === 'fixed';
-  const desktopAsideClass = isFixed
-    ? 'fixed left-6 top-28 hidden xl:block w-[22rem] z-20'
-    : 'hidden xl:block sticky top-24 z-10 w-full h-[calc(100vh-6rem)] overflow-y-auto pr-1';
-  const headerAnimClass = isFixed
-    ? 'opacity-100 translate-y-0'
-    : 'opacity-100 translate-y-0';
+  const hasSections = Array.isArray(sections) && sections.length > 0;
 
   return (
     <>
-      {/* Desktop/XL TOC */}
-      <aside className={desktopAsideClass}>
-        {/* Animated header shows when user scrolls up (always visible in static mode) */}
-        <div className={`mb-2 px-2 text-xs font-semibold text-slate-600 transition-all duration-200 ${headerAnimClass}`}>{title}</div>
-  <nav className="p-1 rounded-xl bg-transparent max-h-[calc(100vh-7rem)] overflow-y-auto pr-1">
-          <ul className="space-y-0.5">
-            {items.map((it, idx) => (
-              <li key={idx}>
-                <Link
-                  href={it.href}
-                  className={`block rounded-lg px-3 py-2 text-sm transition-colors ${idx === currentIndex ? 'text-slate-900 font-semibold' : 'text-slate-700 hover:text-slate-900'}`}
-                  aria-current={idx === currentIndex ? 'page' : undefined}
-                >
-                  {it.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      </aside>
-
-      {/* Mobile floating button and bottom sheet */}
-  <button
-        type="button"
-        className="xl:hidden fixed bottom-6 left-6 z-30 rounded-full bg-slate-900 text-white px-4 py-2 shadow-lg focus:outline-none focus:ring-2 focus:ring-slate-400"
-        aria-haspopup="dialog"
-        aria-expanded={mobileOpen}
-        aria-controls="reader-toc-sheet"
-        onClick={() => setMobileOpen(true)}
-      >
-        Daftar Materi
-      </button>
-
-      {mobileOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          id="reader-toc-sheet"
-          className="xl:hidden fixed inset-0 z-40"
-        >
-          {/* Backdrop */}
-          <div className="absolute inset-0 bg-black/40" onClick={() => setMobileOpen(false)} />
-          {/* Sheet */}
-          <div className="absolute inset-x-0 bottom-0 max-h-[70vh] rounded-t-2xl bg-white shadow-xl">
-            <div className="flex items-center justify-between px-4 pt-4 pb-2">
-              <div className="text-sm font-semibold text-slate-700">{title}</div>
+      <div className="w-full flex-none border-b border-slate-200 bg-white xl:w-[22rem] xl:border-b-0 xl:border-r xl:bg-slate-50">
+        {/* Mobile header */}
+        <div className="xl:hidden">
+          <div className="flex items-center justify-between gap-3 px-4 py-4">
+            <Link
+              href={header.backHref}
+              className="inline-flex items-center gap-2 rounded-full border border-slate-200 px-3 py-1.5 text-sm font-medium text-slate-700 hover:border-slate-300 hover:text-slate-900"
+              aria-label="Kembali ke roadmap"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              <span>Kembali</span>
+            </Link>
+            <div className="min-w-0 flex-1 text-center">
+              <div className="text-[11px] uppercase tracking-wide text-slate-400">Materi Belajar</div>
+              <div className="truncate text-base font-semibold text-slate-900" title={header.roadmapTitle}>
+                {header.roadmapTitle}
+              </div>
+              {header.indicator ? (
+                <div className="mt-1 text-xs text-slate-500">{header.indicator}</div>
+              ) : null}
+            </div>
+            {hasSections ? (
               <button
                 type="button"
-                className="rounded-md p-2 text-slate-600 hover:bg-slate-100"
-                aria-label="Tutup daftar materi"
-                onClick={() => setMobileOpen(false)}
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 text-slate-700 hover:border-slate-300 hover:text-slate-900"
+                onClick={() => setMobileOpen(true)}
+                aria-label="Buka daftar materi"
               >
-                ✕
+                <List className="h-5 w-5" />
+              </button>
+            ) : (
+              <span className="h-10 w-10" aria-hidden />
+            )}
+          </div>
+        </div>
+
+        {/* Desktop outline */}
+        <div className="hidden xl:flex">
+          <div className="sticky top-0 flex h-screen w-full flex-col overflow-hidden border-r border-slate-200 bg-slate-50/80 backdrop-blur-sm">
+            <header className="border-b border-slate-200 px-6 pb-6 pt-10">
+              <Link
+                href={header.backHref}
+                className="inline-flex items-center gap-2 text-sm font-medium text-slate-700 hover:text-slate-900"
+                aria-label="Kembali ke roadmap"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                <span>Kembali</span>
+              </Link>
+              <div className="mt-8 space-y-1">
+                <div className="text-[11px] uppercase tracking-[0.15em] text-slate-400">Materi Belajar</div>
+                <h1 className="text-lg font-semibold leading-snug text-slate-900" title={header.roadmapTitle}>
+                  <span className="line-clamp-2">{header.roadmapTitle}</span>
+                </h1>
+                {header.indicator ? (
+                  <div className="text-xs text-slate-500">{header.indicator}</div>
+                ) : null}
+              </div>
+            </header>
+
+            {hasSections ? (
+              <nav className="flex-1 overflow-y-auto px-4 pb-10 pt-6">
+                <ul className="space-y-6">
+                  {sections.map((section, idx) => {
+                    const sectionActive = section.nodes.some((node) => node.isActive);
+                    const sectionLabelBase = "px-3 text-[11px] font-semibold uppercase tracking-wide transition-colors";
+                    let sectionLabelClass = "text-slate-300";
+                    if (sectionActive) {
+                      sectionLabelClass = "text-blue-900";
+                    } else if (section.generated) {
+                      sectionLabelClass = "text-slate-500";
+                    }
+                    return (
+                      <li key={`${section.label}-${idx}`} className="space-y-2">
+                        <div
+                          className={`${sectionLabelBase} ${sectionLabelClass}`}
+                          title={section.label}
+                        >
+                          <span className="truncate">{section.label}</span>
+                        </div>
+                        <ul className="space-y-1">
+                          {section.nodes.map((node, subIdx) => {
+                            const baseClass =
+                              "block rounded-lg pl-3 pr-6 py-2 text-sm transition-colors truncate";
+                            let stateClass = "text-slate-600 hover:bg-blue-50 hover:text-blue-900";
+                            if (node.isActive) {
+                              stateClass = "bg-blue-100/70 text-blue-900 font-semibold";
+                            } else if (!node.generated) {
+                              stateClass = "text-slate-300";
+                            }
+                            return (
+                              <li key={`${section.label}-${subIdx}`}>
+                                <Link
+                                  href={node.href}
+                                  className={`${baseClass} ${stateClass}`}
+                                  title={node.label}
+                                  aria-current={node.isActive ? "page" : undefined}
+                                >
+                                  <span className="flex items-center gap-2 truncate">
+                                    {node.isQuiz ? (
+                                      <Trophy className="h-3.5 w-3.5 text-amber-500" aria-hidden />
+                                    ) : null}
+                                    <span className="truncate">{node.label}</span>
+                                  </span>
+                                </Link>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </nav>
+            ) : (
+              <div className="flex flex-1 items-center justify-center px-6 text-center text-sm text-slate-400">
+                Belum ada konten untuk roadmap ini.
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Mobile sheet */}
+      {hasSections && mobileOpen && (
+        <div className="fixed inset-0 z-40 xl:hidden">
+          <div className="absolute inset-0 bg-black/40" onClick={() => setMobileOpen(false)} aria-hidden="true" />
+          <div className="absolute inset-x-0 bottom-0 max-h-[75vh] rounded-t-3xl bg-white shadow-xl">
+            <div className="flex items-center justify-between px-4 pt-4 pb-2">
+              <div className="text-sm font-semibold text-slate-700">Daftar Materi</div>
+              <button
+                type="button"
+                className="rounded-full p-2 text-slate-600 hover:bg-slate-100"
+                onClick={() => setMobileOpen(false)}
+                aria-label="Tutup daftar materi"
+              >
+                <X className="h-4 w-4" />
               </button>
             </div>
-            <nav className="px-2 pb-3 overflow-y-auto">
-              <ul className="space-y-1">
-                {items.map((it, idx) => (
-                  <li key={idx}>
-                    <Link
-                      href={it.href}
-                      className={`block rounded-lg px-3 py-3 text-sm transition-colors ${idx === currentIndex ? 'bg-slate-100 text-slate-900 font-semibold' : 'text-slate-700 hover:bg-slate-50 hover:text-slate-900'}`}
-                      aria-current={idx === currentIndex ? 'page' : undefined}
-                      onClick={() => setMobileOpen(false)}
-                    >
-                      {it.label}
-                    </Link>
-                  </li>
-                ))}
+            <nav className="px-2 pb-6">
+              <ul className="space-y-5 overflow-y-auto">
+                {sections.map((section, idx) => {
+                  const sectionActive = section.nodes.some((node) => node.isActive);
+                  const sectionLabelBase = "px-3 text-[11px] font-semibold uppercase tracking-wide transition-colors";
+                  let sectionLabelClass = "text-slate-300";
+                  if (sectionActive) {
+                    sectionLabelClass = "text-blue-900";
+                  } else if (section.generated) {
+                    sectionLabelClass = "text-slate-500";
+                  }
+                  return (
+                    <li key={`mobile-${section.label}-${idx}`} className="space-y-2">
+                      <div
+                        className={`${sectionLabelBase} ${sectionLabelClass}`}
+                        title={section.label}
+                      >
+                        <span className="truncate">{section.label}</span>
+                      </div>
+                      <ul className="space-y-1">
+                        {section.nodes.map((node, subIdx) => {
+                          const baseClass =
+                            "block rounded-lg pl-3 pr-6 py-3 text-sm transition-colors truncate";
+                          let stateClass = "text-slate-600 hover:bg-blue-50 hover:text-blue-900";
+                          if (node.isActive) {
+                            stateClass = "bg-blue-100/80 text-blue-900 font-semibold";
+                          } else if (!node.generated) {
+                            stateClass = "text-slate-300";
+                          }
+                          return (
+                            <li key={`mobile-${section.label}-${subIdx}`}>
+                              <Link
+                                href={node.href}
+                                className={`${baseClass} ${stateClass}`}
+                                title={node.label}
+                                aria-current={node.isActive ? "page" : undefined}
+                                onClick={() => setMobileOpen(false)}
+                              >
+                                <span className="flex items-center gap-2 truncate">
+                                  {node.isQuiz ? (
+                                    <Trophy className="h-3.5 w-3.5 text-amber-500" aria-hidden />
+                                  ) : null}
+                                  <span className="truncate">{node.label}</span>
+                                </span>
+                              </Link>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </li>
+                  );
+                })}
               </ul>
             </nav>
           </div>

@@ -1,10 +1,33 @@
 import { PromptTemplate } from '@langchain/core/prompts';
+import { ChatGoogleGenerativeAI } from '@langchain/google-genai';
+import { HarmBlockThreshold, HarmCategory } from '@google/generative-ai';
 import { githubChatCompletion } from '@/lib/ai/githubModels';
 
 export type McqQuestion = { q: string; choices: string[]; answer: number };
 export type QuizPayload = { type: 'mcq'; data: McqQuestion[] };
 
 const BAD_STEM_REGEX = /(subbab|bagian|materi|topik)\s+(mana|apa|berapa)|judul\s+subbab|dibahas\s+pada|terdapat\s+di\s+subbab|termasuk\s+subbab|bagian\s+ini\s+membahas/i;
+
+let geminiClient: ChatGoogleGenerativeAI | null = null;
+
+function getGeminiClient(): ChatGoogleGenerativeAI | null {
+  const apiKey = process.env.GOOGLE_API_KEY;
+  if (!apiKey) return null;
+  if (!geminiClient) {
+    geminiClient = new ChatGoogleGenerativeAI({
+      model: 'gemini-2.5-flash',
+      apiKey,
+      temperature: 0.35,
+      safetySettings: [
+        { category: HarmCategory.HARM_CATEGORY_HARASSMENT, threshold: HarmBlockThreshold.BLOCK_NONE },
+        { category: HarmCategory.HARM_CATEGORY_HATE_SPEECH, threshold: HarmBlockThreshold.BLOCK_NONE },
+        { category: HarmCategory.HARM_CATEGORY_SEXUALLY_EXPLICIT, threshold: HarmBlockThreshold.BLOCK_NONE },
+        { category: HarmCategory.HARM_CATEGORY_DANGEROUS_CONTENT, threshold: HarmBlockThreshold.BLOCK_NONE },
+      ],
+    });
+  }
+  return geminiClient;
+}
 
 function sanitizeSentence(text: unknown, maxLength = 220): string {
   const clean = String(text ?? '')
@@ -21,6 +44,75 @@ function shuffleArray<T>(arr: T[]): T[] {
     [copy[i], copy[j]] = [copy[j], copy[i]];
   }
   return copy;
+}
+
+function normalizeChoiceText(raw: unknown, maxLength = 160): string {
+  const sanitized = sanitizeSentence(raw, maxLength);
+  if (!sanitized) return '';
+  const stripped = sanitized
+    .replace(/^\s*([A-Za-z]|[0-9])[\.)\-:]{1}\s+/, '')
+    .replace(/^\s*([A-Za-z]|[0-9])\s{2,}/, '')
+    .trim();
+  return stripped || sanitized;
+}
+
+function prepareChoices(rawChoices: unknown[], correctIndex: number, maxLength = 160): { choices: string[]; answer: number } | null {
+  const entries = rawChoices
+    .map((choice, idx) => ({ text: normalizeChoiceText(choice, maxLength), isCorrect: idx === correctIndex }))
+    .filter((entry) => Boolean(entry.text));
+
+  const correct = entries.find((entry) => entry.isCorrect);
+  if (!correct) return null;
+
+  const distractors = entries.filter((entry) => !entry.isCorrect);
+  if (distractors.length < 2) return null;
+
+  const limited = [correct, ...distractors.slice(0, 3)];
+  const shuffled = shuffleArray(limited);
+  const answer = shuffled.findIndex((entry) => entry.isCorrect);
+  if (answer < 0) return null;
+
+  return {
+    choices: shuffled.map((entry) => entry.text),
+    answer,
+  };
+}
+
+type KeywordSeeds = { seeds: string[]; contextHints: string[] };
+
+export function extractKeywordSeeds(materials: any[]): KeywordSeeds {
+  const seedMap = new Map<string, string>();
+  const hints: string[] = [];
+
+  const pushSeed = (value: unknown) => {
+    const cleaned = sanitizeSentence(value, 80);
+    if (!cleaned) return;
+    const key = cleaned.toLowerCase();
+    if (seedMap.has(key)) return;
+    seedMap.set(key, cleaned);
+  };
+
+  materials.forEach((material: any, idx: number) => {
+    const title = sanitizeSentence(material?.title || `Subbab ${idx + 1}`, 80);
+    if (title) {
+      pushSeed(title);
+      hints.push(`${idx + 1}. ${title}`);
+    }
+    if (Array.isArray(material?.points)) {
+      material.points.slice(0, 2).forEach((pt: any) => {
+        const text = sanitizeSentence(pt, 100);
+        if (text) {
+          pushSeed(text.split(/[,:\-]/)[0]);
+          hints.push(`• ${title}: ${text}`);
+        }
+      });
+    }
+  });
+
+  return {
+    seeds: Array.from(seedMap.values()).slice(0, 12),
+    contextHints: hints.slice(0, 12),
+  };
 }
 
 export function isLowQualityMcq(questions: McqQuestion[] | undefined): boolean {
@@ -95,9 +187,9 @@ function buildFallbackQuestions(materials: any[], desired = 5): McqQuestion[] {
     const distractors = shuffleArray(facts.filter((f) => f !== fact));
     if (distractors.length < 3) continue;
     const incorrect = distractors.slice(0, 3).map((d) => d.statement);
-    const choices = shuffleArray([fact.statement, ...incorrect]);
-    const answer = choices.findIndex((choice) => choice === fact.statement);
-    if (answer < 0) continue;
+    const prepared = prepareChoices([fact.statement, ...incorrect], 0, 160);
+    if (!prepared) continue;
+    const { choices, answer } = prepared;
     const questionText = templates[questions.length % templates.length](fact.title);
     if (BAD_STEM_REGEX.test(questionText)) continue;
     questions.push({ q: questionText, choices, answer });
@@ -121,6 +213,71 @@ function buildQuizContext(materials: any[]): string {
     return `Subbab ${idx + 1}: ${title}\nBody:\n${body}${points}${glossary}`;
   });
   return chunks.join('\n\n---\n\n');
+}
+
+async function generateGeminiFlashMcq(materials: any[]): Promise<McqQuestion[]> {
+  const client = getGeminiClient();
+  if (!client) return [];
+  const { seeds, contextHints } = extractKeywordSeeds(materials);
+  if (!seeds.length) return [];
+
+  const keywordList = seeds.map((seed) => `- ${seed}`).join('\n');
+  const hintList = contextHints.length ? `\nCatatan tambahan:\n${contextHints.map((h) => `- ${h}`).join('\n')}` : '';
+  const instructions = `Buat 5 soal pilihan ganda ringan tentang topik Node.js berikut.
+
+Kata kunci:
+${keywordList}
+${hintList}
+
+Aturan penting:
+- Soal harus singkat dan mudah dipahami pemula.
+- Variasikan jenis soal: definisi, fungsi, contoh penggunaan, konsekuensi salah, dan penalaran sederhana.
+- Setiap soal memiliki 3 atau 4 pilihan jawaban.
+- Tepat satu jawaban benar. Pastikan semua pilihan relevan dan terkait kata kunci.
+
+Format keluaran JSON:
+[
+  {"q": "pertanyaan", "choices": ["A", "B", "C"], "answer": 1}
+]
+
+Jangan tambahkan teks di luar JSON.`;
+
+  try {
+    const response = await client.invoke([{ role: 'user', content: instructions }] as any);
+    let text = (response as any)?.content?.[0]?.text || (response as any)?.content || '';
+    text = String(text).trim();
+    if (text.startsWith('```')) {
+      const first = text.indexOf('\n');
+      const last = text.lastIndexOf('```');
+      if (first !== -1 && last !== -1) text = text.slice(first + 1, last).trim();
+    }
+    const start = text.indexOf('[');
+    const end = text.lastIndexOf(']');
+    if (start !== -1 && end !== -1 && end > start) text = text.slice(start, end + 1);
+    const parsed = JSON.parse(text);
+    const dedupe = new Set<string>();
+    const questions: McqQuestion[] = [];
+    for (const raw of Array.isArray(parsed) ? parsed : []) {
+      if (!raw || typeof raw.q !== 'string' || !Array.isArray(raw.choices)) continue;
+      const stem = sanitizeSentence(raw.q, 180);
+      if (!stem || BAD_STEM_REGEX.test(stem)) continue;
+      const answerIdx = Math.max(0, Math.min(Array.isArray(raw.choices) ? raw.choices.length - 1 : 0, Number(raw.answer) || 0));
+      const prepared = Array.isArray(raw.choices) ? prepareChoices(raw.choices, answerIdx, 120) : null;
+      if (!prepared) continue;
+      const { choices, answer } = prepared;
+      const key = stem.toLowerCase();
+      if (dedupe.has(key)) continue;
+      dedupe.add(key);
+      questions.push({ q: stem, choices, answer });
+      if (questions.length >= 5) break;
+    }
+    return questions;
+  } catch (error) {
+    console.error('[quizServer] gemini-flash-mcq-failed', {
+      message: error instanceof Error ? error.message : String(error),
+    });
+    return [];
+  }
 }
 
 async function generateModelMcq(materials: any[], context: string): Promise<McqQuestion[]> {
@@ -175,20 +332,14 @@ async function generateModelMcq(materials: any[], context: string): Promise<McqQ
     if (!raw || typeof raw.q !== 'string' || !Array.isArray(raw.choices)) continue;
     const stem = sanitizeSentence(raw.q, 200);
     if (!stem || BAD_STEM_REGEX.test(stem)) continue;
-    const choices: string[] = (raw.choices as any[])
-      .map((choice: any) => sanitizeSentence(choice, 160))
-      .filter(Boolean)
-      .slice(0, 4);
-    if (choices.length < 3) continue;
-    const answerIdx = Number(raw.answer);
-    const clamped = Math.max(0, Math.min(choices.length - 1, Number.isFinite(answerIdx) ? answerIdx : 0));
-    const shuffled = shuffleArray<string>(choices);
-    const answer = shuffled.findIndex((choice) => choice === choices[clamped]);
-    if (answer < 0) continue;
+    const answerIdx = Math.max(0, Math.min(Array.isArray(raw.choices) ? raw.choices.length - 1 : 0, Number(raw.answer) || 0));
+    const prepared = Array.isArray(raw.choices) ? prepareChoices(raw.choices, answerIdx, 160) : null;
+    if (!prepared) continue;
+    const { choices, answer } = prepared;
     const key = stem.toLowerCase();
     if (dedupe.has(key)) continue;
     dedupe.add(key);
-    questions.push({ q: stem, choices: shuffled, answer });
+    questions.push({ q: stem, choices, answer });
     if (questions.length >= 5) break;
   }
   return questions;
@@ -200,10 +351,13 @@ export async function generateQuizFromMaterials(
 ): Promise<QuizPayload | null> {
   const safeMaterials = Array.isArray(materials) ? materials : [];
   if (!safeMaterials.length) return null;
-  const context = buildQuizContext(safeMaterials);
   const minMcq = options?.minimumMcq ?? 3;
 
-  let questions = await generateModelMcq(safeMaterials, context);
+  let questions = await generateGeminiFlashMcq(safeMaterials);
+  if (isLowQualityMcq(questions)) {
+    const context = buildQuizContext(safeMaterials);
+    questions = await generateModelMcq(safeMaterials, context);
+  }
   if (isLowQualityMcq(questions)) {
     questions = buildFallbackQuestions(safeMaterials);
   }

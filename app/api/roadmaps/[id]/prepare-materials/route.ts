@@ -15,6 +15,95 @@ import { HarmBlockThreshold, HarmCategory } from "@google/generative-ai";
 import { assertSameOrigin } from "@/lib/security";
 import { generateQuizFromMaterials, QuizPayload } from '@/lib/quizServer';
 
+export type ReferenceSource = { title: string; url: string; snippet: string };
+
+export function parseMaterialOutput(raw: string): { body: string; points: string[] } {
+  const text = String(raw || '').trim();
+  if (!text) return { body: '', points: [] };
+
+  const bodyMatch = text.match(/Body:\s*([\s\S]*?)(?:\n\s*Poin:|$)/i);
+  const pointsMatch = text.match(/Poin:\s*([\s\S]*)$/i);
+  const bodySection = bodyMatch ? bodyMatch[1].trim() : text;
+  const pointsSection = pointsMatch ? pointsMatch[1].trim() : '';
+
+  const points: string[] = [];
+  if (pointsSection) {
+    pointsSection.split(/\r?\n/).forEach((line) => {
+      const trimmed = line.replace(/^[-•\d\.\)\s]+/, '').trim();
+      if (trimmed) points.push(trimmed);
+    });
+  }
+  return { body: bodySection, points };
+}
+
+export function sanitizeReference(item: any): ReferenceSource | null {
+  if (!item || typeof item !== 'object') return null;
+  const title = String(item.title || item.name || '').trim().slice(0, 160);
+  const url = String(item.url || item.link || '').trim();
+  const snippet = String(item.snippet || item.summary || item.reason || '').trim().slice(0, 220);
+  if (!title || !url || !/^https?:\/\//i.test(url)) return null;
+  return { title, url, snippet };
+}
+
+async function fetchMaterialReferences(
+  model: ChatGoogleGenerativeAI,
+  args: { milestoneTopic: string; subTitle: string; body: string; points: string[] }
+): Promise<ReferenceSource[]> {
+  const { milestoneTopic, subTitle, body, points } = args;
+  const pointLines = points.length ? `- ${points.join('\n- ')}` : '(tidak ada poin eksplisit)';
+  const focusLabel = milestoneTopic && milestoneTopic.toLowerCase().includes('node')
+    ? 'Node.js'
+    : 'topik ini';
+  const instructions = `Anda adalah asisten riset yang mencari sumber rujukan terpercaya untuk materi belajar ${focusLabel}.
+
+Milestone: ${milestoneTopic}
+Subbab: ${subTitle}
+
+Ringkasan materi:
+${body}
+
+Poin penting:
+${pointLines}
+
+Kembalikan tepat 3-5 sumber dalam format JSON array. Gunakan skema:
+[
+  {"title": "nama sumber", "url": "https://...", "snippet": "alasan relevan"}
+]
+
+Aturan:
+- Prioritaskan dokumentasi resmi, blog teknis tepercaya, artikel akademik, atau tutorial berkualitas tinggi.
+- Pastikan URL valid dan dapat diakses publik.
+- Ringkas "snippet" maksimal 200 karakter, jelaskan keterkaitan dengan materi.
+- Jawab hanya dengan JSON valid tanpa teks tambahan.`;
+
+  try {
+    const response = await model.invoke([{ role: 'user', content: instructions }] as any);
+    let text = (response as any)?.content?.[0]?.text || (response as any)?.content || '';
+    text = String(text).trim();
+    if (text.startsWith('```')) {
+      const first = text.indexOf('\n');
+      const last = text.lastIndexOf('```');
+      if (first !== -1 && last !== -1) text = text.slice(first + 1, last).trim();
+    }
+    const start = text.indexOf('[');
+    const end = text.lastIndexOf(']');
+    if (start !== -1 && end !== -1 && end > start) text = text.slice(start, end + 1);
+    const parsed = JSON.parse(text);
+    const list = Array.isArray(parsed) ? parsed : [];
+    const references = list
+      .map((item: any) => sanitizeReference(item))
+      .filter((item: ReferenceSource | null): item is ReferenceSource => Boolean(item));
+    return references.slice(0, 5);
+  } catch (error) {
+    console.error('[prepare-materials] reference-generation-failed', {
+      milestoneTopic,
+      subTitle,
+      error: error instanceof Error ? error.message : String(error),
+    });
+    return [];
+  }
+}
+
 // Replace undefined values (including sparse array holes) with null so Prisma JSON is valid
 function sanitizeForJson(value: any): any {
   if (value === undefined) return null;
@@ -107,6 +196,18 @@ export async function POST(_req: NextRequest, ctx: any) {
     model: "gemini-2.5-flash",
     apiKey: process.env.GOOGLE_API_KEY,
     temperature: 0.6,
+    safetySettings: [
+      { category: HarmCategory.HARM_CATEGORY_HARASSMENT, threshold: HarmBlockThreshold.BLOCK_NONE },
+      { category: HarmCategory.HARM_CATEGORY_HATE_SPEECH, threshold: HarmBlockThreshold.BLOCK_NONE },
+      { category: HarmCategory.HARM_CATEGORY_SEXUALLY_EXPLICIT, threshold: HarmBlockThreshold.BLOCK_NONE },
+      { category: HarmCategory.HARM_CATEGORY_DANGEROUS_CONTENT, threshold: HarmBlockThreshold.BLOCK_NONE },
+    ],
+  });
+
+  const referenceModel = new ChatGoogleGenerativeAI({
+    model: "gemini-2.5-pro",
+    apiKey: process.env.GOOGLE_API_KEY,
+    temperature: 0.2,
     safetySettings: [
       { category: HarmCategory.HARM_CATEGORY_HARASSMENT, threshold: HarmBlockThreshold.BLOCK_NONE },
       { category: HarmCategory.HARM_CATEGORY_HATE_SPEECH, threshold: HarmBlockThreshold.BLOCK_NONE },
@@ -216,9 +317,24 @@ Instruksi:
         const res = await model.invoke([{ role: 'user', content: p }] as any);
         let text = (res as any)?.content?.[0]?.text || (res as any)?.content || '';
         text = String(text).slice(0, 5000);
+        const { body, points } = parseMaterialOutput(text);
         const hero = `https://source.unsplash.com/1200x500/?${encodeURIComponent(sub)}`;
         const safeTitle = String(sub || '').slice(0, 200);
-        materials.push({ milestoneIndex: mi, subIndex: j, title: safeTitle, body: String(text || '').trim(), points: [], heroImage: hero });
+        const references = await fetchMaterialReferences(referenceModel, {
+          milestoneTopic: String(milestone.topic || ''),
+          subTitle: safeTitle,
+          body,
+          points,
+        });
+        materials.push({
+          milestoneIndex: mi,
+          subIndex: j,
+          title: safeTitle,
+          body,
+          points,
+          references,
+          heroImage: hero,
+        });
       } catch (e: any) {
         // Persist partial & return
         const newMats = [...existingMaterials];
@@ -303,9 +419,24 @@ Instruksi:
       const res = await model.invoke([{ role: 'user', content: pTxt }] as any);
       let text = (res as any)?.content?.[0]?.text || (res as any)?.content || '';
       text = String(text).slice(0, 5000);
+      const { body, points } = parseMaterialOutput(text);
       const hero = `https://source.unsplash.com/1200x500/?${encodeURIComponent(subTitle)}`;
       const safeTitle = String(subTitle || '').slice(0, 200);
-      item = { milestoneIndex: mi, subIndex: si, title: safeTitle, body: String(text || '').trim(), points: [], heroImage: hero };
+      const references = await fetchMaterialReferences(referenceModel, {
+        milestoneTopic: String(milestone.topic || ''),
+        subTitle: safeTitle,
+        body,
+        points,
+      });
+      item = {
+        milestoneIndex: mi,
+        subIndex: si,
+        title: safeTitle,
+        body,
+        points,
+        references,
+        heroImage: hero,
+      };
     } catch (e: any) {
       // release lock
       try {
@@ -351,9 +482,16 @@ Instruksi:
           const res = await model.invoke([{ role: 'user', content: p }] as any);
           let text = (res as any)?.content?.[0]?.text || (res as any)?.content || '';
           text = String(text).slice(0, 5000); // cap body length per subbab
+          const { body, points } = parseMaterialOutput(text);
           const hero = `https://source.unsplash.com/1200x500/?${encodeURIComponent(sub)}`;
           const safeTitle = String(sub || '').slice(0, 200);
-          items.push({ milestoneIndex: i, subIndex: j, title: safeTitle, body: String(text || '').trim(), points: [], heroImage: hero });
+          const references = await fetchMaterialReferences(referenceModel, {
+            milestoneTopic: String(m.topic || ''),
+            subTitle: safeTitle,
+            body,
+            points,
+          });
+          items.push({ milestoneIndex: i, subIndex: j, title: safeTitle, body, points, references, heroImage: hero });
         } catch (e: any) {
           // Persist what we have so far and return a busy error
           materialsByMilestone.push(items);

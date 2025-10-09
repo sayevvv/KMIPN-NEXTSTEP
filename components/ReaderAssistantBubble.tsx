@@ -14,6 +14,7 @@ export default function ReaderAssistantBubble() {
   const [history, setHistory] = useState<Array<{ role: 'user' | 'assistant'; content: string }>>([]);
   const [ctx, setCtx] = useState<ReaderContext>(null);
   const [slideIn, setSlideIn] = useState(false);
+  const [showNotice, setShowNotice] = useState(true);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const composingRef = useRef(false);
 
@@ -157,21 +158,28 @@ export default function ReaderAssistantBubble() {
                 ×
               </button>
             </div>
-            <div className="px-4 pt-2 pb-2 border-b border-slate-200 bg-white/80 backdrop-blur supports-[backdrop-filter]:bg-white/60 text-[11px]">
-              <div className="flex items-start gap-2 text-[11px] text-slate-500">
-                <span className="inline-flex items-center justify-center h-5 w-5 rounded-full bg-blue-600 text-white text-[10px] font-bold">AI</span>
-                <p className="leading-snug">Ini konten AI generated, jangan lupa belajar dari sumber lain juga & cek sumber ya!</p>
+            {showNotice && (
+              <div className="px-4 pt-2 pb-2 border-b border-slate-200 bg-white/80 backdrop-blur supports-[backdrop-filter]:bg-white/60 text-[11px]">
+                <div className="flex items-start gap-2 text-[11px] text-slate-500">
+                  <span className="inline-flex items-center justify-center h-5 w-5 rounded-full bg-blue-600 text-white text-[10px] font-bold flex-shrink-0">AI</span>
+                  <p className="leading-snug flex-1">Ini konten AI generated, jangan lupa belajar dari sumber lain juga & cek sumber ya!</p>
+                  <button
+                    type="button"
+                    onClick={() => setShowNotice(false)}
+                    className="ml-2 mt-0.5 inline-flex h-5 w-5 items-center justify-center rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-100"
+                    aria-label="Sembunyikan peringatan"
+                  >
+                    ×
+                  </button>
+                </div>
               </div>
-            </div>
+            )}
             <div className="relative flex-1 overflow-y-auto p-4 space-y-3 bg-gradient-to-b from-white to-slate-50/40 flex flex-col" role="log" aria-live="polite" aria-relevant="additions" aria-atomic="false">
               {history.length === 0 && !a && (
                 <div className="flex flex-col items-center justify-center text-center gap-4 w-full max-w-xs mx-auto flex-1 py-6">
                   <div>
                     <div className="text-lg font-extrabold leading-snug text-slate-700">{firstName},</div>
                     <div className="mt-1 text-[13px] text-slate-600">Tanya apa saja tentang bagian materi ini.</div>
-                  </div>
-                  <div className="relative w-24 h-24 opacity-95">
-                    <Image src="/assets/mascot.webp" alt="Owi" fill sizes="96px" className="object-contain" />
                   </div>
                   <div className="text-[11px] text-slate-400 max-w-[14rem] leading-snug">Privasi terjaga. Konteks hanya materi aktif & riwayat tanya sebelumnya.</div>
                 </div>
@@ -184,7 +192,11 @@ export default function ReaderAssistantBubble() {
               )}
             </div>
             <div className="p-3 border-t border-slate-200 bg-white">
-              <form onSubmit={(e)=>{ e.preventDefault(); ask(); }} className="border border-slate-300 rounded-lg flex items-end gap-2 p-2 focus-within:ring-2 focus-within:ring-slate-300" aria-label="Kirim pertanyaan ke Owi">
+              <form
+                onSubmit={(e)=>{ e.preventDefault(); ask(); }}
+                className="border border-slate-200 dark:border-slate-700/70 rounded-full flex items-center gap-2 px-3 py-1.5 focus-within:ring-1 focus-within:ring-slate-300/80 dark:focus-within:ring-slate-600/70 bg-white dark:bg-[#0f0f0f]"
+                aria-label="Kirim pertanyaan ke Owi"
+              >
                 <label htmlFor="owi-chat-input" className="sr-only">Pertanyaan</label>
                 <textarea
                   id="owi-chat-input"
@@ -195,7 +207,7 @@ export default function ReaderAssistantBubble() {
                   onCompositionEnd={()=>{ composingRef.current = false; }}
                   onKeyDown={(e)=>{ if(e.key==='Enter' && !e.shiftKey && !composingRef.current){ e.preventDefault(); ask(); } }}
                   placeholder="Tulis pertanyaan tentang materi ini…"
-                  className="flex-1 max-h-48 overflow-hidden resize-none border-none outline-none focus:outline-none bg-transparent px-2 py-1 text-sm"
+                  className="flex-1 max-h-48 overflow-hidden resize-none border-none outline-none focus:outline-none bg-transparent px-2.5 py-1.5 text-sm"
                   rows={1}
                   autoComplete="off"
                   enterKeyHint="send"
@@ -203,7 +215,14 @@ export default function ReaderAssistantBubble() {
                   maxLength={1000}
                   disabled={loading}
                 />
-                <button type="submit" disabled={loading || q.trim().length===0} className="px-3 py-2 rounded-md bg-blue-600 text-white text-sm font-semibold min-w-[84px] disabled:opacity-50 disabled:cursor-not-allowed" aria-label="Kirim pertanyaan">{loading? 'Mengirim…':'Kirim'}</button>
+                <button
+                  type="submit"
+                  disabled={loading || q.trim().length===0}
+                  className="px-4 py-1.5 rounded-full bg-blue-600 text-white text-sm font-semibold min-w-[84px] disabled:opacity-50 disabled:cursor-not-allowed"
+                  aria-label="Kirim pertanyaan"
+                >
+                  {loading? 'Mengirim…':'Kirim'}
+                </button>
               </form>
               {ctx ? <div className="mt-2 text-[11px] text-slate-500 truncate">Konteks: {ctx.title}</div> : <div className="mt-2 text-[11px] text-slate-400">Konteks materi belum dimuat</div>}
             </div>

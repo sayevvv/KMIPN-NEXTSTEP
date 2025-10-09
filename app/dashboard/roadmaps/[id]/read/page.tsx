@@ -3,8 +3,6 @@
 import { prisma } from '@/lib/prisma';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/auth.config';
-import Link from 'next/link';
-import { ArrowLeft } from 'lucide-react';
 import { notFound, redirect } from 'next/navigation';
 import ReaderProgressClient from '@/components/ReaderProgressClient';
 import ReaderAssistantBubble from '@/components/ReaderAssistantBubble';
@@ -17,7 +15,6 @@ import IncrementalMaterial from '@/components/IncrementalMaterial';
 import PostStudyRatePrompt from '@/components/PostStudyRatePrompt';
 import ReaderHeroImage from '@/components/ReaderHeroImage';
 import NextMaterialLink from '@/components/NextMaterialLink';
-import OpenOwiButton from '@/components/OpenOwiButton';
 
 export default async function ReadMaterialPage(props: any) {
   const { id } = await (props as any).params;
@@ -35,6 +32,7 @@ export default async function ReadMaterialPage(props: any) {
   if (!roadmap) return notFound();
   const content: any = (roadmap as any).content || {};
   const byMilestone: any[][] = Array.isArray((content as any).materialsByMilestone) ? (content as any).materialsByMilestone : [];
+  const tasks = ((roadmap as any).progress?.completedTasks || {}) as Record<string, any>;
   // Clamp m/s to valid bounds
   const m = Math.min(Math.max(0, mParam), Math.max(0, byMilestone.length - 1));
   const s = Math.min(
@@ -48,9 +46,10 @@ export default async function ReadMaterialPage(props: any) {
   const currentMilestoneArray: any[] = Array.isArray(byMilestone?.[m]) ? byMilestone[m] : [];
   const totalSubs = currentMilestoneArray.length;
   const atLastSubInMilestone = totalSubs > 0 && s === totalSubs - 1;
-  const hasNextMilestone = m < totalMilestones - 1;
+  const currentReaderPath = `/dashboard/roadmaps/${roadmap.id}/read?m=${m}&s=${s}`;
+  const quizHref = `/dashboard/roadmaps/${roadmap.id}/quiz?m=${m}&returnTo=${encodeURIComponent(currentReaderPath)}`;
   const nextSubHref = atLastSubInMilestone
-    ? (hasNextMilestone ? `/dashboard/roadmaps/${roadmap.id}/read?m=${m + 1}&s=0` : null)
+    ? quizHref
     : `/dashboard/roadmaps/${roadmap.id}/read?m=${m}&s=${s + 1}`;
   const prevSubHref = s > 0
     ? `/dashboard/roadmaps/${roadmap.id}/read?m=${m}&s=${s - 1}`
@@ -60,162 +59,150 @@ export default async function ReadMaterialPage(props: any) {
             return prevLen ? `/dashboard/roadmaps/${roadmap.id}/read?m=${m - 1}&s=${Math.max(0, prevLen - 1)}` : `/dashboard/roadmaps/${roadmap.id}/read?m=${m - 1}&s=0`;
           })()
         : null);
-  const quizHref = `/dashboard/roadmaps/${roadmap.id}/quiz?m=${m}`;
 
   const thisMilestone: any[] = Array.isArray(byMilestone?.[m]) ? byMilestone[m] : [];
   const totalCurrentMilestone = thisMilestone.length;
   const indicator = totalCurrentMilestone > 0 ? `Subbab ${s + 1} dari ${totalCurrentMilestone}` : '';
+  const rawMilestones = Array.isArray(content?.milestones) ? content.milestones : [];
+  const milestoneCount = Math.max(rawMilestones.length, byMilestone.length);
+  const outlineSections = Array.from({ length: milestoneCount }).map((_, milestoneIdx) => {
+    const milestoneData = rawMilestones[milestoneIdx] || {};
+    const timeframeLabel = typeof milestoneData?.timeframe === 'string' ? milestoneData.timeframe.trim() : '';
+    const milestoneLabelSource = (() => {
+      const title = typeof milestoneData?.title === 'string' ? milestoneData.title.trim() : '';
+      if (title) return title;
+      const name = typeof milestoneData?.name === 'string' ? milestoneData.name.trim() : '';
+      if (name) return name;
+      return timeframeLabel;
+    })();
+    const milestoneLabel = milestoneLabelSource || `Tahap ${milestoneIdx + 1}`;
+    const rawNodes = Array.isArray(milestoneData?.subbab)
+      ? milestoneData.subbab
+      : Array.isArray(milestoneData?.sub_tasks)
+        ? milestoneData.sub_tasks
+        : [];
+    const generatedNodes = Array.isArray(byMilestone?.[milestoneIdx]) ? byMilestone[milestoneIdx] : [];
+    const nodeCount = Math.max(rawNodes.length, generatedNodes.length);
+    const nodes: Array<{ label: string; href: string; generated: boolean; isActive: boolean; isQuiz?: boolean }> = Array.from({ length: nodeCount }).map((__, subIdx) => {
+      const rawNode = rawNodes[subIdx];
+      const generatedNode = generatedNodes[subIdx];
+      const rawLabel =
+        typeof rawNode === 'string'
+          ? rawNode
+          : (rawNode?.title || rawNode?.name || rawNode?.heading || '');
+      const generatedLabel =
+        generatedNode?.title || generatedNode?.front || generatedNode?.name || '';
+      const label = (rawLabel || generatedLabel || `Subbab ${subIdx + 1}`).toString().trim();
+      const generated = Boolean(
+        generatedNode && typeof generatedNode.body === 'string' && generatedNode.body.trim().length > 0
+      );
+      return {
+        label,
+        href: `/dashboard/roadmaps/${roadmap.id}/read?m=${milestoneIdx}&s=${subIdx}`,
+        generated,
+        isActive: milestoneIdx === m && subIdx === s
+      };
+    });
+    const backTarget = nodes.length
+      ? nodes[0].href
+      : `/dashboard/roadmaps/${roadmap.id}/read?m=${milestoneIdx}&s=0`;
+    const quizHrefForMilestone = `/dashboard/roadmaps/${roadmap.id}/quiz?m=${milestoneIdx}&returnTo=${encodeURIComponent(backTarget)}`;
+    const quizUnlocked = true;
+    nodes.push({
+      label: 'Kuis',
+      href: quizHrefForMilestone,
+      generated: quizUnlocked,
+      isActive: false,
+      isQuiz: true,
+    });
+    return {
+      label: milestoneLabel,
+      generated: nodes.some((node) => node.generated),
+      nodes
+    };
+  });
   // Removed hasNextInSameMilestone (unused)
   // Removed quizPassed and prefetch image logic (not used downstream after simplification).
 
-  // Milestone-access gating: to open milestone m (>0), ensure previous milestone (m-1)
-  // has all nodes completed AND the quiz recorded (no minimum score required).
-  if (m > 0) {
-    const prevM = m - 1;
-    const prevMilestoneExpected = (Array.isArray(content?.milestones) && content.milestones[prevM])
-      ? (Array.isArray(content.milestones[prevM]?.subbab)
-          ? content.milestones[prevM].subbab.length
-          : (Array.isArray(content.milestones[prevM]?.sub_tasks)
-              ? content.milestones[prevM].sub_tasks.length
-              : 0))
-      : 0;
-    const tasks = ((roadmap as any).progress?.completedTasks || {}) as Record<string, any>;
-    let firstIncompleteIndex: number | null = null;
-    for (let i = 0; i < prevMilestoneExpected; i++) {
-      const k = `m-${prevM}-t-${i}`;
-      if (!tasks[k]) { firstIncompleteIndex = i; break; }
-    }
-    const prevQuizKey = `quiz-m-${prevM}`;
-    const hasPrevQuiz = !!tasks[prevQuizKey];
-
-    if (firstIncompleteIndex !== null) {
-      // Redirect to the first incomplete node of previous milestone
-      redirect(`/dashboard/roadmaps/${roadmap.id}/read?m=${prevM}&s=${firstIncompleteIndex}`);
-    } else if (!hasPrevQuiz) {
-      // All nodes done, but quiz not completed yet
-      redirect(`/dashboard/roadmaps/${roadmap.id}/quiz?m=${prevM}`);
-    }
-  }
-
   return (
-  <div id="reader-scroller" className="h-full overflow-y-auto bg-white">
-      <header className="relative p-6 border-b border-slate-200">
-        <Link href={`/dashboard/roadmaps/${roadmap.id}`} className="absolute left-6 top-1/2 -translate-y-1/2 inline-flex items-center gap-2 text-slate-700 hover:text-slate-900">
-          <ArrowLeft className="h-5 w-5" />
-          <span className="font-medium">Kembali</span>
-        </Link>
-        <div className="text-center">
-          <div className="text-sm text-slate-500">{roadmap.title}</div>
-          <h1 className="text-xl font-bold text-slate-900">Materi Belajar</h1>
-          {indicator ? <div className="text-xs text-slate-500 mt-1">{indicator}</div> : null}
-        </div>
-        {/* Optional right-side slot
-        <div className="hidden sm:block absolute right-6 top-1/2 -translate-y-1/2 text-sm text-slate-600">Progress</div>
-        */}
-      </header>
-  <div className="p-6 xl:flex xl:items-start xl:gap-6">
-        {/* Hero image (restored) */}
-        <div className="mb-6 w-full xl:hidden">
-          <ReaderHeroImage seed={String(roadmap.slug || roadmap.title || roadmap.id)} priority preloadId="reader" />
-        </div>
-        {/* Left: TOC (smallest) */}
-  <div className="hidden xl:block xl:w-[22rem] xl:flex-none">
-          <ReaderRightTOC
-            title={(() => {
-              const milestone = Array.isArray(content?.milestones) ? content.milestones[m] : null;
-              const timeframe = (milestone?.timeframe || '').toString().trim();
-              if (timeframe) return timeframe; // e.g., "Minggu 3"
-              // Fallback: derive from index if timeframe missing
-              return `Minggu ${m + 1}`;
-            })()}
-            items={(Array.isArray(byMilestone?.[m]) ? byMilestone[m] : []).map((it: any, idx: number) => ({
-              label: String(it?.title || `Subbab ${idx + 1}`),
-              href: `/dashboard/roadmaps/${roadmap.id}/read?m=${m}&s=${idx}`
-            }))}
-            currentIndex={s}
-            variant="fixed"
-          />
-        </div>
-
-        {/* Center: Main content (widest) */}
-        <main className="min-w-0 xl:max-w-none xl:flex-1">
-        {/* Desktop hero image */}
-        <div className="hidden xl:block mb-6">
-          <ReaderHeroImage seed={String(roadmap.slug || roadmap.title || roadmap.id)} priority preloadId="reader-desktop" />
-        </div>
-        {(
-          <IncrementalMaterial
-            key={`mat-${roadmap.id}-${m}-${s}`}
-            roadmapId={roadmap.id}
-            m={m}
-            s={s}
-            initialMaterial={current || null}
-          />
-        )}
-        {/* Bottom navigation (restored) */}
-        <div className="mt-10 flex flex-col gap-4">
-          <div className="flex items-center justify-between gap-4 flex-wrap">
-            <div>
-              {prevSubHref && (
-                <NextMaterialLink
-                  href={prevSubHref}
-                  roadmapId={roadmap.id}
-                  m={m}
-                  s={s}
-                  className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-slate-900"
-                >
-                  ← Sebelumnya
-                </NextMaterialLink>
-              )}
-            </div>
-            <div className="flex-1 text-center text-xs text-slate-500">
-              {atLastSubInMilestone ? `Akhir tahap ${m + 1}` : `Bagian ${s + 1} dari ${totalSubs}`}
-            </div>
-            <div>
-              {nextSubHref && (
-                <NextMaterialLink
-                  href={nextSubHref}
-                  roadmapId={roadmap.id}
-                  m={m}
-                  s={s}
-                  className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-slate-900"
-                >
-                  Selanjutnya →
-                </NextMaterialLink>
-              )}
-            </div>
-          </div>
-          {/* Quiz CTA appears when last sub in milestone */}
-          {atLastSubInMilestone && (
-            <div className="text-center">
-              <NextMaterialLink
-                href={quizHref}
+    <div className="relative h-full bg-white">
+      <div className="flex h-full flex-col xl:flex-row">
+        <ReaderRightTOC
+          header={{
+            backHref: `/dashboard/roadmaps/${roadmap.id}`,
+            roadmapTitle: String(roadmap.title || 'Materi Belajar'),
+            indicator,
+          }}
+          sections={outlineSections}
+        />
+        <div className="flex-1">
+          <div id="reader-scroller" className="h-full overflow-y-auto">
+            <div className="px-4 pb-12 pt-6 sm:px-6 xl:px-10">
+              <div className="mb-6 xl:hidden">
+                <ReaderHeroImage
+                  seed={String(roadmap.slug || roadmap.title || roadmap.id)}
+                  priority
+                  preloadId="reader"
+                />
+              </div>
+              <div className="mb-6 hidden xl:block">
+                <ReaderHeroImage
+                  seed={String(roadmap.slug || roadmap.title || roadmap.id)}
+                  priority
+                  preloadId="reader-desktop"
+                />
+              </div>
+              <IncrementalMaterial
+                key={`mat-${roadmap.id}-${m}-${s}`}
                 roadmapId={roadmap.id}
                 m={m}
                 s={s}
-                className="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 shadow"
-              >
-                Mulai Kuis Tahap Ini
-              </NextMaterialLink>
+                initialMaterial={current || null}
+              />
+              <div className="mt-10 flex flex-col gap-4">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div>
+                    {prevSubHref && (
+                      <NextMaterialLink
+                        href={prevSubHref}
+                        roadmapId={roadmap.id}
+                        m={m}
+                        s={s}
+                        className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-slate-900"
+                      >
+                        ← Sebelumnya
+                      </NextMaterialLink>
+                    )}
+                  </div>
+                  <div className="flex-1 text-center text-xs text-slate-500">
+                    {atLastSubInMilestone ? `Akhir tahap ${m + 1}` : `Bagian ${s + 1} dari ${totalSubs}`}
+                  </div>
+                  <div>
+                    {nextSubHref && (
+                      <NextMaterialLink
+                        href={nextSubHref}
+                        roadmapId={roadmap.id}
+                        m={m}
+                        s={s}
+                        className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-slate-900"
+                      >
+                        {atLastSubInMilestone ? 'Mulai Kuis →' : 'Selanjutnya →'}
+                      </NextMaterialLink>
+                    )}
+                  </div>
+                </div>
+              </div>
             </div>
-          )}
+          </div>
         </div>
-        </main>
-
-  {/* Right rail reserved spacing only (assistant opened via floating button) */}
-  <div className="hidden xl:block xl:w-[22rem] xl:flex-none" />
       </div>
-    <ReaderProgressClient roadmapId={roadmap.id} m={m} s={s} />
-  {/* Ensure scroll resets to top on subbab change */}
-  <ReaderScrollReset deps={[m, s]} behavior="smooth" />
-  {/* Suppress noisy errors from browser extensions like QuillBot */}
-  <ThirdPartyNoiseGuard />
-  {/* Assistant bubble mounted globally so mobile gets floating launcher and overlay */}
-  <ReaderAssistantBubble />
-  {/* Encourage rating only when this roadmap comes from a public source (hide for self-generated) */}
-  { (roadmap as any).sourceId ? (
-    <PostStudyRatePrompt sourceRoadmapId={(roadmap as any).sourceId} sourceSlug={(roadmap as any).slug} />
-  ) : null }
+      <ReaderProgressClient roadmapId={roadmap.id} m={m} s={s} />
+      <ReaderScrollReset deps={[m, s]} behavior="smooth" />
+      <ThirdPartyNoiseGuard />
+      <ReaderAssistantBubble />
+      {(roadmap as any).sourceId ? (
+        <PostStudyRatePrompt sourceRoadmapId={(roadmap as any).sourceId} sourceSlug={(roadmap as any).slug} />
+      ) : null}
     </div>
   );
 }

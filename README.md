@@ -1,203 +1,272 @@
-## LEARNUP
-AI-assisted personalized roadmap & incremental learning platform.
+<div align="center">
 
-Alur: Roadmaps ➜ Incremental Materials ➜ Context-Aware Assistant ➜ Practice (Flashcards & Quiz) ➜ Progress & Rating.
+# NEXTSTEP
+
+_AI-assisted personalized roadmap & incremental learning platform._
+
+Roadmaps ➜ Incremental Materials ➜ Context-Aware Assistant ➜ Practice ➜ Progress & Rating.
+
+</div>
 
 ---
 
-## ✨ Ringkasan
-LearnUp adalah aplikasi pembelajaran terstruktur yang menghasilkan dan menyajikan materi secara bertahap (milestone ➜ subbab) dengan dukungan AI untuk penjelasan tambahan, sumber referensi, dan tanya-jawab kontekstual. Fokus utama: alur belajar fokus, progresif, cepat diakses, dan tetap transparan (menyediakan referensi & kontrol pengguna).
+Halo juri KMIPN 2025! Terima kasih sudah meluangkan waktu meninjau NEXTSTEP; kami sangat antusias menunjukkan bagaimana platform ini membantu talenta Indonesia bertumbuh melalui pengalaman belajar yang adaptif, transparan, dan penuh kendali di tangan pengguna.
 
-## 🎯 Tujuan Utama
-- Memecah skill / topik besar menjadi roadmap multi-milestone.
-- Menyediakan konten granular (subbab) yang bisa dihasilkan atau disempurnakan secara incremental.
-- Memberikan asisten (Owi) yang memahami konteks materi aktif tanpa harus mengirim seluruh histori setiap kali.
-- Mempercepat navigasi antar subbab dengan prefetch & background generation.
-- Menyediakan evaluasi pembelajaran (quiz & flashcards) serta pelacakan progres.
+## Daftar Isi
 
-## 🧩 Fitur Utama
-- Roadmap builder & viewer (milestone + subbab).
-- Incremental material generation (POST /prepare-materials) hanya saat diperlukan.
-- Skeleton loading adaptif & prefetch materi berikutnya.
-- Hero image dinamis dengan fallback cerdas (picsum + hash + local fallback).
-- AI Explanation: structured JSON output + fallback parser untuk output fenced.
-- AI Assistant (Owi) dengan event-driven context injection (`reader:context`).
-- Referensi sumber otomatis (pencarian ringan + ranking authority host).
-- Quiz per milestone & flashcards inline.
-- Progress tracking + gating (milestone berikut butuh milestone sebelumnya selesai + quiz).
-- UX optimizations: scroll reset, dynamic code-splitting, delayed load untuk heavy widgets.
+- [NEXTSTEP](#nextstep)
+  - [Daftar Isi](#daftar-isi)
+  - [Ringkasan Singkat](#ringkasan-singkat)
+  - [Fitur Utama](#fitur-utama)
+  - [Teknologi yang Digunakan](#teknologi-yang-digunakan)
+  - [Arsitektur \& Alur Data](#arsitektur--alur-data)
+    - [Alur Belajar (Subbab)](#alur-belajar-subbab)
+    - [Event Konteks Asisten](#event-konteks-asisten)
+  - [Kemampuan AI](#kemampuan-ai)
+  - [Memulai Pengembangan](#memulai-pengembangan)
+    - [Prasyarat](#prasyarat)
+    - [Langkah Instalasi](#langkah-instalasi)
+  - [Variabel Lingkungan](#variabel-lingkungan)
+  - [Perintah NPM](#perintah-npm)
+  - [Struktur Proyek Ringkas](#struktur-proyek-ringkas)
+  - [Modul Penting](#modul-penting)
+  - [Keamanan \& Praktik Baik](#keamanan--praktik-baik)
+  - [Troubleshooting](#troubleshooting)
+  - [Roadmap Pengembangan](#roadmap-pengembangan)
+  - [Lisensi](#lisensi)
 
-## 🏗 Arsitektur Tingkat Tinggi
+---
+
+## Ringkasan Singkat
+
+NEXTSTEP adalah aplikasi pembelajaran terstruktur yang memecah skill besar menjadi roadmap multi-milestone. Materi disajikan bertahap (milestone ➜ subbab) dengan dukungan AI untuk penjelasan tambahan, sumber referensi, dan tanya-jawab kontekstual. Fokus utama: alur belajar fokus, progresif, cepat diakses, serta transparan dengan kontrol penuh di tangan pengguna.
+
+## Fitur Utama
+
+- **Roadmap builder & viewer** dengan milestone dan subbab granular.
+- **Generation on-demand**: materi hanya dihasilkan ketika pengguna memicu aksi (tanpa auto-generate saat membuka roadmap).
+- **Prefetch & skeleton adaptif** untuk menjaga pengalaman belajar tetap mulus.
+- **Owi, kontekstual AI assistant** yang selalu tahu konteks subbab aktif.
+- **AI explanation parser** berbasis Zod + fallback ketika model mengeluarkan fenced JSON.
+- **Quiz & flashcards** per milestone untuk evaluasi pembelajaran dengan ikon status jelas di seluruh TOC.
+- **Progress tracking fleksibel**: milestone kini dapat diakses tanpa gating berlapis, namun progress tetap tersimpan otomatis.
+- **Hero image dinamis** dengan fallback deterministik dan cache-friendly.
+- **Public/private roadmap** beserta rating & berbagi referensi sumber secara otomatis.
+
+## Teknologi yang Digunakan
+
+| Lapisan | Teknologi |
+| --- | --- |
+| Frontend | Next.js 15 App Router, React 19, TailwindCSS 4, Framer Motion/GSAP untuk animasi |
+| Backend | Next.js server actions & API Route Handler, Prisma ORM, PostgreSQL |
+| Authentication | NextAuth (Google OAuth + Credentials) |
+| AI & LLM | Google Gemini (Generative AI), GitHub Models (Azure AI Inference), LangChain, Zod Structured Output |
+| Utilities | React Flow, Lucide Icons, Headless UI |
+
+## Arsitektur & Alur Data
+
 ```
-Client (App Router Components)
-	├─ Layout / Providers
-	├─ Dashboard / Roadmaps
-	│    └─ Read Page (Server Component)
-	│         ├─ IncrementalMaterial (Client)
-	│         ├─ ReaderHeroImage (Server/Client hybrid)
-	│         ├─ ReaderAssistantBubble (Client)
-	│         └─ Progress / TOC / Quiz Links
-	└─ Auth Pages / Signup / Login
+Client (App Router)
+├─ layout.tsx / providers.tsx
+├─ dashboard/
+│   ├─ roadmaps/
+│   │   ├─ [id]/page.tsx (overview)
+│   │   └─ [id]/read/page.tsx (server component)
+│   │        ├─ IncrementalMaterial (client)
+│   │        ├─ ReaderHeroImage (server/client hybrid)
+│   │        └─ ReaderAssistantBubble (client)
+│   └─ new/, profile/, settings/, dll
+└─ auth pages (login, signup, callback)
 
 API Routes (app/api/*)
-	├─ roadmaps/* (fetch, prepare-materials, generation)
-	├─ generate-explanation (AI structured output)
-	├─ generate-title / generate-roadmap / generate-mindmap
-	├─ reader/ask (assistant Q&A)
-	└─ get-resources / topics / user
+├─ roadmaps/*        → CRUD, progress, prepare-materials, publish, verify
+├─ reader/*          → assistant chat (Owi)
+├─ generate-*        → judul, roadmap, mindmap, explanation
+├─ public/*          → konten publik & pencarian
+└─ user/*            → profil, preferensi, penghapusan akun
 
 Lib Layer (lib/*)
-	├─ prisma.ts (DB connection)
-	├─ prompts.ts (Zod + PromptTemplate + parser)
-	├─ search.ts (lightweight search + ranking)
-	├─ utils / security helpers
+├─ prisma.ts         → singleton Prisma client (menghindari pool timeout)
+├─ prompts.ts        → definisi prompt archetype + parser Zod
+├─ ai/githubModels.ts→ wrapper GitHub Models / Azure AI Inference
+├─ search.ts         → lightweight SERP ranking
+└─ utils.ts, security.ts, topics/*
 
 Persistence
-	└─ PostgreSQL (via Prisma schema)
+└─ PostgreSQL (Prisma schema + migrasi)
 
-External
-	├─ Google Generative AI (Gemini) for explanation & generation
-	├─ Image CDN (picsum.photos etc.)
-	└─ Authentication (next-auth)
+Eksternal
+├─ Google Generative AI (Gemini) untuk penjelasan dan generation
+├─ GitHub Models (GPT-5 Mini) untuk alternatif/completion tertentu
+└─ Image CDN picsum.photos dan asset lokal
 ```
 
-### Alur Data (Contoh Membaca Satu Subbab)
-1. User membuka `/dashboard/roadmaps/:id/read?m=X&s=Y`.
-2. Server component `read/page.tsx` mengambil roadmap + content (milestone/subbab) via Prisma.
-3. `IncrementalMaterial` menerima `initialMaterial` (jika sudah ada) dan langsung render tanpa delay.
-4. Jika subbab belum pernah di-generate: client men-trigger POST `prepare-materials` → setelah sukses fetch ulang struktur dan set materi.
-5. Setelah materi siap: 
-	 - Dispatch event `reader:context` ➜ Owi bubble update konteks.
-	 - Trigger background prefetch/generate node berikutnya.
-	 - Fetch AI explanation + sumber (non-blocking).
-6. User dapat bertanya ke Owi → `/api/reader/ask` memakai konteks + history.
+### Alur Belajar (Subbab)
 
-### Simple RAG (Retrieval Augmented Generation)
-Walau belum menggunakan vektor store penuh, pendekatan yang dipakai bersifat RAG sederhana:
-1. Sumber dasar: materi roadmap (milestone + subbab) yang sudah ada.
-2. Ketika user bertanya, konteks aktif (title + cuplikan body + points) dikirimkan.
-3. (Opsional ringan) Sumber eksternal ringkas (search ranking) menambah referensi.
-4. Prompt AI dibentuk dari: konteks aktif + pertanyaan user + gaya jawaban ringkas.
-5. Output dibersihkan (cleanText) & ditampilkan.
-
-Diagram ringkas:
-```
-User Question → (Konteks Lokal + Cuplikan) → Prompt → Model → Post-process → Jawaban + (opsional) Referensi
-```
-Ini dapat ditingkatkan ke full RAG dengan: embedding + vector similarity untuk memilih subbab relevan lintas milestone.
+1. Pengguna membuka `dashboard/roadmaps/:id/read?m=<milestone>&s=<subbab>`.
+2. Server component memuat roadmap + materi awal dari database.
+3. Komponen `IncrementalMaterial` merender materi jika sudah tersedia.
+4. Jika materi belum ada, pengguna menekan tombol “Generate Milestone” ➜ POST `prepare-materials?m=0/1/...`.
+5. Setelah sukses, roadmap direfresh, event `reader:context` dipancarkan, dan prefetch subbab berikutnya dijalankan di background.
+6. Pengguna dapat bertanya ke Owi (API `/api/reader/ask`) dengan konteks yang sudah disiapkan.
 
 ### Event Konteks Asisten
-CustomEvent: `reader:context` dengan payload:
+
 ```ts
 {
-	title: string;
-	body: string;        // truncated
-	points: string[];    // truncated
-	roadmapId: string;
-	m: number;
-	s: number;
+  title: string;
+  body: string;      // dipotong untuk efisiensi token
+  points: string[];  // poin penting
+  roadmapId: string;
+  m: number;
+  s: number;
 }
 ```
-Listener di `ReaderAssistantBubble` melakukan shallow compare & update state hanya jika berubah.
 
-## 🔐 Keamanan & Pembatasan
-- Gating milestone: tidak bisa loncat sebelum milestone sebelumnya lengkap + quiz selesai.
-- Input sanitization ringan (seed hero image disanitasi & hashed).
-- Hindari bocor API key: hanya di server routes.
-- Fallback parser membatasi parsing JSON terkontrol (brace match sederhana).
+Listener di `ReaderAssistantBubble` melakukan shallow compare dan hanya memperbarui state bila konteks berubah.
 
-## ⚙️ Instalasi & Menjalankan
+## Kemampuan AI
+
+- **Structured explanations**: output JSON mengikuti skema `explanationSchema` (Zod) untuk render konsisten.
+- **Multi-archetype prompt**: conceptual, practical skill, analytical, factual list.
+- **Lightweight RAG**: menggunakan materi roadmap aktif + referensi SERP ringan sebagai konteks tambahan.
+- **Fallback parser**: menghapus fence ```json untuk menangani output yang tidak bersih.
+- **Manual generation**: milestone hanya diproduksi ketika pengguna men-trigger aksi agar penggunaan kuota AI terkendali.
+
+Diagram ringkas RAG:
+
+```
+Pertanyaan Pengguna → (Konteks Lokal + Referensi) → Prompt → Model → Post-process → Jawaban + Referensi
+```
+
+## Memulai Pengembangan
+
 ### Prasyarat
-- Node.js 18+ (disarankan LTS)
-- PostgreSQL database
-- API key Google Generative AI (GOOGLE_API_KEY)
 
-### Langkah Setup
-```bash
+- Node.js 18.x atau lebih baru (disarankan LTS).
+- PostgreSQL running instance.
+- API key untuk Google Generative AI dan GitHub Models (via Azure AI Inference).
+
+### Langkah Instalasi
+
+```powershell
 git clone <repo-url>
-cd learn-up
-cp .env.example .env   # (jika tersedia, atau buat manual)
+cd nextstep
+cp .env.example .env    # Jika belum ada, buat file .env manual
 
-# Install dependencies
-npm install
-
-# Jalankan migrasi Prisma
+npm install             # Install dependensi
 npx prisma migrate deploy
 
-# (Opsional) Seed data sample
-npx tsx prisma/seed-sample-roadmaps.ts
+# (Opsional) seed roadmap contoh
+npm run db:seed
 
-# Development
+# Jalankan pengembangan (menggunakan Turbopack)
 npm run dev
 
-# Production build
+# Build & jalankan produksi
 npm run build
 npm run start
 ```
 
-### Variabel Lingkungan (contoh)
-```
-DATABASE_URL=postgresql://user:pass@host:5432/db
-GOOGLE_API_KEY=xxxxxxxxxxxxxxxx
-NEXTAUTH_SECRET=some-long-random
-NEXTAUTH_URL=http://localhost:3000
-```
+Perintah di atas ditulis untuk PowerShell (Windows). Sesuaikan bila memakai shell lain.
 
-## 🚀 Optimisasi Performa yang Sudah Ada
-- Prefetch next material (background) → navigasi lebih cepat.
-- Lazy load flashcards (dynamic import).
-- Removal delay skeleton saat materi sudah ada.
-- Hero image preload + fallback deterministic.
-- Kecilkan payload event konteks (truncate body & points).
+## Variabel Lingkungan
 
-## 📈 Potensi Peningkatan Selanjutnya
-- Multi-level prefetch (next 2 subbab sekaligus).
-- AbortController untuk cancel fetch/generate saat switching cepat.
-- Caching roadmap structure di client (Context atau SWR) untuk kurangi fetch berulang.
-- Summarization step sebelum kirim konteks ke AI (lebih ringan token usage).
-- Rate limiting untuk endpoint AI.
-- Telemetry (waktu generate, latensi fetch, success rate fallback parser).
+| Key | Deskripsi | Contoh |
+| --- | --- | --- |
+| `DATABASE_URL` | Koneksi PostgreSQL untuk Prisma | `postgresql://user:pass@localhost:5432/nextstep` |
+| `GOOGLE_API_KEY` | Token Google Generative AI (Gemini) | `ya29...` |
+| `GITHUB_TOKEN` | Token GitHub Models (Azure AI Inference) | `ghp_xxx` |
+| `GITHUB_MODELS_ENDPOINT` | Endpoint inference GitHub (opsional) | `https://models.github.ai/inference` |
+| `AUTH_GOOGLE_ID` | Client ID Google OAuth | *lihat Google Cloud Console* |
+| `AUTH_GOOGLE_SECRET` | Client Secret Google OAuth | *lihat Google Cloud Console* |
+| `AUTH_SECRET` | Secret NextAuth untuk signing session | `base64-encoded-secret` |
+| `NEXTAUTH_URL` | Origin aplikasi untuk callback NextAuth | `http://localhost:3000` |
 
-## 🗃 Struktur Direktori (ringkas)
+> Tambahkan variabel lain sesuai integrasi tambahan (misal `AZURE_OPENAI_*` bila digunakan). Pastikan tidak commit file `.env` ke repository publik.
+
+## Perintah NPM
+
+| Perintah | Fungsi |
+| --- | --- |
+| `npm run dev` | Menjalankan server Next.js dengan Turbopack (development) |
+| `npm run build` | Generate Prisma client lalu build Next.js untuk produksi |
+| `npm run start` | Menjalankan build produksi |
+| `npm run lint` | Menjalankan ESLint (`next lint`) |
+| `npm run db:seed` | Menjalankan seed data (`prisma/seed.ts`) |
+| `npm run prisma:generate` | Membuat ulang Prisma client |
+
+## Struktur Proyek Ringkas
+
 ```
 app/
-	api/
-		generate-explanation/route.ts
-		roadmaps/... prepare-materials dll
-	dashboard/roadmaps/[id]/read/page.tsx
+  api/
+    roadmaps/...
+    reader/...
+    generate-*/...
+  dashboard/
+    roadmaps/[id]/read/page.tsx   # entry halaman membaca roadmap
 components/
-	IncrementalMaterial.tsx
-	ReaderAssistantBubble.tsx
-	ReaderHeroImage.tsx
-	NextMaterialLink.tsx
-	FlashcardsInline.tsx
+  IncrementalMaterial.tsx         # render + trigger generate materi
+  RoadmapTracker.tsx              # progress, akses milestone bebas, manual generation
+  ReaderAssistantBubble.tsx       # UI asisten Owi
+  ...
 lib/
-	prompts.ts
-	search.ts
-	prisma.ts
+  prisma.ts                       # Prisma singleton
+  prompts.ts                      # kumpulan prompt & parser Zod
+  ai/githubModels.ts              # wrapper GitHub Models
 prisma/
-	schema.prisma
+  schema.prisma                   # definisi database
+  migrations/                     # riwayat migrasi
+public/                           # asset statis
 ```
 
-## 🧠 Desain Kunci
-| Area | Pendekatan | Alasan |
-|------|------------|--------|
-| Incremental Material | Generate on-demand + prefetch forward | Minimalkan cold-start saat user maju |
-| Assistant Context | CustomEvent dari material -> bubble | Hindari prop drilling & global store kompleks |
-| AI Output Parsing | Zod StructuredOutput + fallback fence stripping | Reliabilitas tinggi walau model kadang menambah ```json |
-| Image Strategy | Deterministic picsum + fallback seeds + local asset | Stabil, cegah 404, estetika konsisten |
-| Milestone Gating | Server redirect rules | Pastikan progres linear & terukur |
-| UX Perception | Skeleton hanya ketika perlu | Kurangi latency terasa, loading lebih jujur |
+## Modul Penting
 
-## ❓ FAQ Singkat
-**Kenapa masih ada skeleton kadang?** Karena node belum pernah dihasilkan (perlu generate pertama). Setelah itu cepat.
+- `components/RoadmapTracker.tsx` – mengelola status roadmap, publish, trigger generate milestone secara manual, dan membuka akses ke semua milestone tanpa penguncian berjenjang.
+- `components/IncrementalMaterial.tsx` – menampilkan materi subbab, mengirim event konteks, dan prefetch materi berikut.
+- `app/api/roadmaps/[id]/prepare-materials/route.ts` – orchestrator penyiapan materi, logging error terstruktur, dan integrasi AI.
+- `app/api/reader/ask/route.ts` – endpoint tanya-jawab Owi dengan konteks lokal + referensi eksternal.
+- `lib/prisma.ts` – pengaturan Prisma singleton untuk mencegah error `Timed out fetching a connection`.
+- `lib/prompts.ts` – definisi archetype prompt AI terstruktur.
 
-**Apa yang terjadi kalau AI return JSON pakai ```json?** Fallback parser strip fence & ekstrak objek pertama.
+## Keamanan & Praktik Baik
 
-**Apakah Owi mengirim semua body tiap chat?** Tidak—hanya konteks awal + history. Bisa dioptimasi ke ringkasan ke depan.
+- Progress tracker mencatat penyelesaian materi dan kuis tanpa memaksa gating, sehingga pengguna tetap bebas menjelajah sambil menjaga histori belajar.
+- Seluruh secret tetap di sisi server (API routes) dan tidak terekspos di client.
+- Hero image dan konten lainnya dibersihkan agar aman dari injection (sanitasi slug, hashing seed).
+- Audit log dan error logging pada endpoint `prepare-materials` membantu debug kegagalan AI.
+- Gunakan HTTPS & proxy yang aman saat deployment.
 
-## 📜 Lisensi & Hak Cipta
-Hak cipta © Tim LoginSek. Seluruh kode, konten, dan desain dilindungi. Penggunaan di luar tim inti memerlukan izin.
+## Troubleshooting
+
+| Gejala | Penyebab Umum | Solusi |
+| --- | --- | --- |
+| `Timed out fetching a new connection from the connection pool` | Prisma membuat banyak instance | Pastikan hanya menggunakan `lib/prisma.ts` singleton & jalankan `npm run build` setelah update .env |
+| Materi tidak muncul setelah generate | Job AI gagal / dibatalkan | Cek log server (`prepare-materials`), manfaatkan tombol “Coba Lagi” pada UI |
+| Login Google gagal | Variabel OAuth kosong / callback mismatch | Pastikan `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, dan `NEXTAUTH_URL` terisi benar |
+| Output AI bukan JSON valid | Model menambahkan ```json fence | Parser fallback akan mencoba memperbaiki; jika gagal, ulangi prompt atau cek quota |
+
+Tips tambahan:
+- Jalankan `npm run lint` sebelum commit.
+- Gunakan `npm run db:seed` untuk mengisi contoh data cepat.
+- Cek kuota API (Gemini & GitHub) bila generation berulang gagal.
+
+## Roadmap Pengembangan
+
+- Multi-level prefetch (2+ subbab sekaligus).
+- AbortController saat pengguna berpindah subbab cepat.
+- Caching struktur roadmap di client (Context/SWR).
+- Ringkasan otomatis sebelum mengirim konteks ke AI (efisiensi token).
+- Rate limiting & telemetry untuk endpoint AI.
+- Integrasi vector store untuk full RAG.
+
+## Lisensi
+
+Hak cipta © Tim LoginSek. Seluruh kode, konten, dan desain dilindungi. Penggunaan di luar tim inti memerlukan izin tertulis.
 
 ---
+
+Made by Abdullah Shamil Basayev, Dwi Ahmad Khairy, dan Yefta Octavianus Santo.
+
 Made with focus on incremental learning & pragmatic AI.

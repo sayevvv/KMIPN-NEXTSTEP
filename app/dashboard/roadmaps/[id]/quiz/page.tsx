@@ -24,6 +24,12 @@ export default async function QuizPage(props: any) {
   const byM0: any[][] = Array.isArray(content0.materialsByMilestone) ? content0.materialsByMilestone : [];
   const m = Math.min(Math.max(0, rawM), Math.max(0, byM0.length - 1));
   const quizNumber = m + 1;
+  const rawReturnTo = typeof sp?.returnTo === 'string' ? sp.returnTo : null;
+  const decodedReturnTo = rawReturnTo ? decodeURIComponent(rawReturnTo) : null;
+  const safePrefix = `/dashboard/roadmaps/${roadmap.id}`;
+  const backHref = decodedReturnTo && decodedReturnTo.startsWith(safePrefix)
+    ? decodedReturnTo
+    : `/dashboard/roadmaps/${roadmap.id}`;
   const content: any = content0;
   const byMilestone: any[][] = content.materialsByMilestone || [];
   const milestones: any[] = Array.isArray(content.milestones) ? content.milestones : [];
@@ -36,7 +42,7 @@ export default async function QuizPage(props: any) {
   return (
     <div className="h-full overflow-y-auto bg-white">
       <header className="relative p-6 border-b border-slate-200">
-        <Link href={`/dashboard/roadmaps/${roadmap.id}`} className="absolute left-6 top-1/2 -translate-y-1/2 inline-flex items-center gap-2 text-slate-700 hover:text-slate-900">
+        <Link href={backHref} className="absolute left-6 top-1/2 -translate-y-1/2 inline-flex items-center gap-2 text-slate-700 hover:text-slate-900">
           <ArrowLeft className="h-5 w-5" />
           <span className="font-medium">Kembali</span>
         </Link>

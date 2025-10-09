@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from 'react';
+import { ChevronLeft, ChevronRight, Shuffle } from "lucide-react";
 
 type ReaderCtx = { title: string; body: string; points?: string[]; roadmapId?: string; m?: number; s?: number } | null;
 type Card = { front: string; back: string };
@@ -63,21 +64,37 @@ export default function FlashcardsInline({ initialCtx }: { initialCtx?: ReaderCt
 
   const current = cards[index] as Card | undefined;
 
-  function next(rating: 'hard' | 'ok' | 'easy' | 'next') {
-    // simple next; hook for SRS later
+  function next() {
+    if (!cards.length) return;
     setShowBack(false);
     setIndex((i) => (i + 1 < cards.length ? i + 1 : 0));
   }
 
+  function prev() {
+    if (!cards.length) return;
+    setShowBack(false);
+    setIndex((i) => (i - 1 >= 0 ? i - 1 : cards.length - 1));
+  }
+
+  function randomize() {
+    if (cards.length <= 1) return;
+    setShowBack(false);
+    setIndex((i) => {
+      let nextIndex = Math.floor(Math.random() * cards.length);
+      if (nextIndex === i) {
+        nextIndex = (nextIndex + 1) % cards.length;
+      }
+      return nextIndex;
+    });
+  }
+
   return (
     <section aria-label="Flashcards" className="mt-8">
-  {/* Title + counter */}
+  {/* Title */}
   <div className="text-[10px] font-semibold tracking-wider uppercase text-slate-500">Flashcard</div>
-  {/* Counter kecil */}
-      <div className="text-xs text-slate-500 mb-2">{cards.length ? `${index + 1}/${cards.length}` : ''}</div>
   <div className="relative mx-auto w-full max-w-[18rem] sm:max-w-[20rem] md:max-w-[20rem] [perspective:1000px]">
         {/* Blue thick drop behind the card */}
-        <div aria-hidden className="pointer-events-none absolute inset-0 translate-x-3 translate-y-3 sm:translate-x-4 sm:translate-y-4 rounded-[28px] bg-blue-600"></div>
+  <div aria-hidden className="pointer-events-none absolute inset-0 translate-x-3 translate-y-3 sm:translate-x-4 sm:translate-y-4 rounded-[28px] bg-gradient-to-br from-blue-500 via-blue-600 to-blue-700"></div>
         {/* Foreground card with flip */}
         <div className="relative z-10">
           {loading ? (
@@ -95,11 +112,23 @@ export default function FlashcardsInline({ initialCtx }: { initialCtx?: ReaderCt
               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setShowBack(v => !v); } }}
             >
               {/* Front */}
-              <div className="absolute inset-0 rounded-[28px] border border-slate-200 bg-white flex items-center justify-center text-center px-6 shadow-sm [backface-visibility:hidden]">
+              <div className="absolute inset-0 rounded-[28px] border border-slate-200 bg-gradient-to-br from-blue-50 via-white to-blue-100 flex items-center justify-center text-center px-6 shadow-sm [backface-visibility:hidden]">
+                <div className="absolute bottom-4 left-4 z-10">
+                  <button
+                    onClick={(e) => { e.preventDefault(); e.stopPropagation(); randomize(); }}
+                    className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-600 text-white shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500/60"
+                    aria-label="Acak pertanyaan"
+                  >
+                    <Shuffle className="h-4 w-4" />
+                  </button>
+                </div>
                 <div className="text-slate-900 whitespace-pre-wrap text-base sm:text-lg leading-relaxed">{current.front}</div>
               </div>
               {/* Back */}
-              <div className="absolute inset-0 rounded-[28px] border border-slate-200 bg-white flex items-center justify-center text-center px-6 shadow-sm [backface-visibility:hidden] [transform:rotateY(180deg)]">
+              <div className="absolute inset-0 rounded-[28px] border border-slate-200 bg-gradient-to-br from-blue-50 via-white to-blue-100 flex items-center justify-center text-center px-6 shadow-sm [backface-visibility:hidden] [transform:rotateY(180deg)]">
+                <div className="absolute top-4 right-4">
+                  <span className="inline-flex items-center rounded-full bg-blue-600/10 text-blue-700 text-[11px] font-semibold px-3 py-1 uppercase tracking-wide">Jawaban</span>
+                </div>
                 <div className="text-slate-900 whitespace-pre-wrap text-base sm:text-lg leading-relaxed">{current.back}</div>
               </div>
             </div>
@@ -110,48 +139,23 @@ export default function FlashcardsInline({ initialCtx }: { initialCtx?: ReaderCt
           )}
         </div>
       </div>
-      {current && (
-        <div className="mt-8 flex items-center justify-center">
-          <div className="inline-grid grid-cols-3 gap-3 items-center">
-            {/* Left slot: Balik (kept invisible when front) */}
-            <button
-              onClick={() => setShowBack(false)}
-              className={`rounded-full border border-slate-300 bg-white text-slate-800 text-xs px-4 py-2 font-semibold hover:bg-slate-50 ${!showBack ? 'invisible pointer-events-none' : ''}`}
-              aria-label="Balik ke pertanyaan"
-              aria-hidden={!showBack}
-              tabIndex={showBack ? 0 : -1}
-            >
-              Balik
-            </button>
-
-            {/* Center slot: Lihat Jawaban (front) OR Selanjutnya (back) */}
-            {showBack ? (
-              <button
-                onClick={() => next('next')}
-                className="rounded-full bg-slate-900 text-white text-xs px-4 py-2 font-semibold hover:bg-black"
-                aria-label="Kartu berikutnya"
-              >
-                Selanjutnya
-              </button>
-            ) : (
-              <button
-                onClick={() => setShowBack(true)}
-                className="rounded-full bg-blue-600 text-white text-xs px-4 py-2 font-semibold hover:bg-blue-700"
-                aria-label="Lihat jawaban"
-              >
-                Lihat Jawaban
-              </button>
-            )}
-
-            {/* Right placeholder to keep center perfectly centered */}
-            <button
-              className="rounded-full border border-slate-300 bg-white text-slate-800 text-xs px-4 py-2 font-semibold invisible pointer-events-none"
-              aria-hidden
-              tabIndex={-1}
-            >
-              Placeholder
-            </button>
-          </div>
+      {current && cards.length > 0 && (
+        <div className="mt-8 flex items-center justify-center gap-6">
+          <button
+            onClick={prev}
+            className="flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-400/60"
+            aria-label="Kartu sebelumnya"
+          >
+            <ChevronLeft className="h-5 w-5" />
+          </button>
+          <div className="text-sm font-semibold text-slate-600">{index + 1}/{cards.length}</div>
+          <button
+            onClick={next}
+            className="flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-400/60"
+            aria-label="Kartu berikutnya"
+          >
+            <ChevronRight className="h-5 w-5" />
+          </button>
         </div>
       )}
     </section>
