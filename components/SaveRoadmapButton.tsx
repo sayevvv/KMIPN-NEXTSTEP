@@ -4,12 +4,10 @@ import { useRouter } from "next/navigation";
 import { useToast } from "@/components/ui/ToastProvider";
 import { Bookmark } from "lucide-react";
 import { useSession } from "next-auth/react";
-import LoginGateModal from "./LoginGateModal";
 
 export default function SaveRoadmapButton({ roadmapId }: { roadmapId: string }) {
   const [loading, setLoading] = useState(false);
   const [saved, setSaved] = useState(false);
-  const [openGate, setOpenGate] = useState(false);
   const { data: session } = useSession();
   const router = useRouter();
   const { show } = useToast();
@@ -30,12 +28,15 @@ export default function SaveRoadmapButton({ roadmapId }: { roadmapId: string }) 
 
   async function handleSave() {
     try {
-    if (!session) { setOpenGate(true); return; }
+      if (!session) {
+        show({ type: 'info', title: 'Perlu Login', message: 'Silakan login untuk menyimpan roadmap Anda.' });
+        return;
+      }
       setLoading(true);
       const res = await fetch(`/api/roadmaps/${roadmapId}/save`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
       if (!res.ok) {
         if (res.status === 401) {
-      setOpenGate(true);
+          show({ type: 'info', title: 'Perlu Login', message: 'Silakan login untuk menyimpan roadmap Anda.' });
           return;
         }
         const err = await res.json().catch(() => ({}));
@@ -59,12 +60,15 @@ export default function SaveRoadmapButton({ roadmapId }: { roadmapId: string }) 
 
   async function handleUnsave() {
     try {
-    if (!session) { setOpenGate(true); return; }
+      if (!session) {
+        show({ type: 'info', title: 'Perlu Login', message: 'Silakan login untuk mengelola roadmap tersimpan.' });
+        return;
+      }
       setLoading(true);
       const res = await fetch(`/api/roadmaps/${roadmapId}/save`, { method: 'DELETE' });
       if (!res.ok) {
         if (res.status === 401) {
-      setOpenGate(true);
+          show({ type: 'info', title: 'Perlu Login', message: 'Silakan login untuk mengelola roadmap tersimpan.' });
           return;
         }
         const err = await res.json().catch(() => ({}));
@@ -93,7 +97,6 @@ export default function SaveRoadmapButton({ roadmapId }: { roadmapId: string }) 
           {loading ? 'Menyimpan…' : 'Simpan'}
         </button>
       )}
-      <LoginGateModal open={openGate} onClose={() => setOpenGate(false)} target={typeof window !== 'undefined' ? window.location.pathname : '/dashboard'} />
     </>
   );
 }

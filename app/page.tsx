@@ -9,6 +9,25 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Map, Layers, Brain, BookOpen, Sparkles, Target, ShieldCheck, MessageSquare, ArrowRight, Zap, TrendingUp, ChevronDown, Phone, Mail, MapPin, Linkedin, Twitter, Youtube, Github } from 'lucide-react';
 import { useState } from 'react';
+import type { SVGProps } from 'react';
+
+const NextLogo = ({ className = 'h-8 w-8', ...props }: SVGProps<SVGSVGElement>) => (
+  <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true" {...props}>
+    <path d="M11.572 0c-.176 0-.31.001-.358.007-.115.012-.242.022-.364.033C7.443.346 4.25 2.185 2.228 5.012A11.875 11.875 0 0 0 .109 10.255a18.45 18.45 0 0 0-.108 1.747c0 .893.012 1.088.108 1.748.652 4.506 3.86 8.292 8.209 9.695.779.25 1.6.422 2.534.525.363.04 1.935.04 2.299 0 1.611-.178 2.977-.577 4.323-1.264.207-.106.247-.134.219-.158-.02-.013-.9-1.193-1.955-2.62l-1.919-2.592-2.404-3.558a338.739 338.739 0 0 0-2.422-3.556c-.009-.002-.018 1.579-.023 3.51-.007 3.38-.01 3.515-.052 3.595a.426.426 0 0 1-.206.214c-.075.037-.14.044-.495.044H7.81l-.108-.068a.438.438 0 0 1-.157-.171l-.05-.106.006-4.703.007-4.705.072-.092a.645.645 0 0 1 .174-.143c.096-.047.134-.051.54-.051.478 0 .558.018.682.154.035.038 1.337 1.999 2.895 4.361a10760.433 10760.433 0 0 0 4.735 7.17l1.9 2.879.096-.063a12.317 12.317 0 0 0 2.466-2.163 11.944 11.944 0 0 0 2.824-6.134c.096-.66.108-.854.108-1.748 0-.893-.012-1.088-.108-1.747-.652-4.506-3.859-8.292-8.208-9.695a12.597 12.597 0 0 0-2.499-.523A33.119 33.119 0 0 0 11.573 0z" />
+  </svg>
+);
+
+const VercelLogo = ({ className = 'h-8 w-8', ...props }: SVGProps<SVGSVGElement>) => (
+  <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true" {...props}>
+    <path d="M12 3 23 21H1z" />
+  </svg>
+);
+
+const PrismaLogo = ({ className = 'h-8 w-8', ...props }: SVGProps<SVGSVGElement>) => (
+  <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true" {...props}>
+    <path d="M18.6 1.5a.9.9 0 0 1 .855 1.173l-4.05 13.765a.45.45 0 0 0 .223.51l4.73 2.558a.9.9 0 0 1-.845 1.585l-6.15-3.326a.9.9 0 0 1-.44-.5L9.62 6.79a.45.45 0 0 1 .815-.35l6.182 7.337a.3.3 0 0 1-.23.493H9.64a.9.9 0 0 1-.72-.36L2.17 5.178A.9.9 0 0 1 2.874 3.75z" />
+  </svg>
+);
 
 export default function Page() {
   const currentYear = new Date().getFullYear();
@@ -37,6 +56,15 @@ export default function Page() {
     { name: 'GitHub', Icon: Github },
   ];
   const complianceLinks = ['Kebijakan Privasi', 'Syarat & Ketentuan', 'Pusat Bantuan'];
+  const poweredByItems = [
+    { name: 'Gemini API', Icon: Brain },
+    { name: 'LangChain', Icon: Layers },
+    { name: 'Next.js', Icon: NextLogo },
+    { name: 'Vercel', Icon: VercelLogo },
+    { name: 'Prisma', Icon: PrismaLogo },
+    { name: 'GitHub', Icon: Github },
+    { name: 'PostgreSQL', Icon: ShieldCheck },
+  ];
 
   return (
     <>
@@ -52,14 +80,14 @@ export default function Page() {
           </div>
           
           <div className="max-w-7xl mx-auto px-4 sm:px-6 w-full">
-            <div className="grid lg:grid-cols-[45fr_55fr] gap-12 items-center">
+            <div className="grid lg:grid-cols-[45fr_55fr] gap-12 items-center max-lg:justify-items-center">
               {/* Left: Typography */}
-              <div className="py-8 animate-fade-in">
-                <div className="inline-flex items-center gap-2 rounded-full border border-blue-200/60 px-4 py-1.5 text-xs font-semibold text-blue-700 bg-gradient-to-r from-blue-50 to-sky-50/80 shadow-sm dark:border-sky-500/40 dark:text-sky-300 dark:from-sky-500/10 dark:to-blue-500/10 backdrop-blur-sm">
+              <div className="py-8 animate-fade-in max-lg:text-center max-lg:flex max-lg:flex-col max-lg:items-center">
+                <div className="inline-flex items-center gap-2 rounded-full border border-blue-200/60 px-4 py-1.5 text-xs font-semibold text-blue-700 bg-gradient-to-r from-blue-50 to-sky-50/80 shadow-sm dark:border-sky-500/40 dark:text-sky-300 dark:from-sky-500/10 dark:to-blue-500/10 backdrop-blur-sm max-lg:mx-auto">
                   <Sparkles className="h-4 w-4 animate-pulse" />
                   Next Step – Belajar lebih terarah
                 </div>
-                <h1 className="mt-5 text-4xl md:text-6xl font-extrabold tracking-tight leading-tight">
+                <h1 className="mt-5 text-4xl md:text-6xl font-extrabold tracking-tight leading-tight max-lg:max-w-3xl">
                   <span className="bg-gradient-to-r from-slate-900 via-blue-800 to-slate-900 bg-clip-text text-transparent dark:from-white dark:via-sky-200 dark:to-white">
                     Rencana belajar personal
                   </span>
@@ -68,11 +96,11 @@ export default function Page() {
                     berbasis AI
                   </span>
                 </h1>
-                <p className="mt-5 text-base md:text-xl text-slate-600 dark:text-neutral-300 max-w-2xl leading-relaxed">
+                <p className="mt-5 text-base md:text-xl text-slate-600 dark:text-neutral-300 max-w-2xl leading-relaxed max-lg:mx-auto">
                   Susun roadmap, konsumsi materi per subbab, tanya asisten kontekstual, dan uji pemahaman dengan kuis & flashcards.
                   <span className="block mt-2 font-medium text-slate-700 dark:text-neutral-200">Semua disusun bertahap agar progres belajar lebih fokus dan terukur.</span>
                 </p>
-                <div className="mt-7 flex flex-wrap items-center gap-4">
+                <div className="mt-7 flex flex-wrap items-center gap-4 justify-center md:justify-start max-lg:mx-auto">
                   <StartLearningCTA className="group rounded-xl bg-gradient-to-r from-slate-900 to-slate-700 px-6 py-3 text-base font-semibold text-white shadow-lg hover:shadow-xl hover:scale-105 transition-all duration-200 dark:from-blue-600 dark:to-blue-500 flex items-center gap-2" />
                   <Link href="#features" className="group rounded-xl border-2 border-slate-300 px-6 py-3 text-base font-semibold text-slate-700 hover:bg-white hover:border-slate-400 transition-all dark:border-white/20 dark:text-neutral-200 dark:hover:bg-white/10 dark:hover:border-white/30 flex items-center gap-2">
                     Lihat Fitur
@@ -80,7 +108,7 @@ export default function Page() {
                   </Link>
                 </div>
                 {/* Social proof badges */}
-                <div className="mt-8 flex flex-wrap items-center gap-6 text-sm text-slate-600 dark:text-neutral-400">
+                <div className="mt-8 flex flex-wrap items-center gap-6 text-sm text-slate-600 dark:text-neutral-400 justify-center md:justify-start">
                   <div className="flex items-center gap-2">
                     <Zap className="h-4 w-4 text-yellow-500" />
                     <span className="font-medium">AI-Powered</span>
@@ -97,7 +125,7 @@ export default function Page() {
               </div>
 
               {/* Right: Card Swap Showcase */}
-              <div className="relative flex min-h-[60vh] items-end justify-center py-12 animate-fade-in-delay">
+              <div className="relative hidden min-h-[60vh] items-end justify-center py-12 animate-fade-in-delay md:flex">
                 <div className="relative mx-auto h-[70vh] min-h-[520px] w-full max-w-[780px]">
                   <CardSwap
                     width="60vh"
@@ -222,76 +250,23 @@ export default function Page() {
               
               {/* Marquee container */}
               <div className="flex animate-marquee">
-                {/* First set of logos */}
-                <div className="flex items-center gap-12 min-w-max px-4 sm:px-6">
-                  <div className="flex items-center gap-3 text-slate-600 dark:text-slate-400">
-                    <Brain className="h-8 w-8" />
-                    <span className="text-lg font-normal tracking-tight [font-family:var(--font-space-grotesk)]">Google Gemini</span>
+                {[0, 1].map((groupIndex) => (
+                  <div key={groupIndex} className="flex items-center gap-12 min-w-max px-4 sm:px-6">
+                    {poweredByItems.map(({ name, Icon }) => (
+                      <div key={`${name}-${groupIndex}`} className="flex items-center gap-3 text-slate-600 dark:text-slate-400">
+                        <Icon className="h-8 w-8" strokeWidth={1.6} />
+                        <span className="text-lg font-normal tracking-tight [font-family:var(--font-space-grotesk)]">{name}</span>
+                      </div>
+                    ))}
                   </div>
-                  <div className="flex items-center gap-3 text-slate-600 dark:text-slate-400">
-                    <svg className="h-8 w-8" viewBox="0 0 24 24" fill="currentColor">
-                      <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/>
-                    </svg>
-                    <span className="text-lg font-normal tracking-tight [font-family:var(--font-space-grotesk)]">GitHub Models</span>
-                  </div>
-                  <div className="flex items-center gap-3 text-slate-600 dark:text-slate-400">
-                    <Target className="h-8 w-8" />
-                    <span className="text-lg font-normal tracking-tight [font-family:var(--font-space-grotesk)]">Azure AI</span>
-                  </div>
-                  <div className="flex items-center gap-3 text-slate-600 dark:text-slate-400">
-                    <Layers className="h-8 w-8" />
-                    <span className="text-lg font-normal tracking-tight [font-family:var(--font-space-grotesk)]">LangChain</span>
-                  </div>
-                  <div className="flex items-center gap-3 text-slate-600 dark:text-slate-400">
-                    <svg className="h-8 w-8" viewBox="0 0 24 24" fill="currentColor">
-                      <path d="M11.572 0c-.176 0-.31.001-.358.007a19.76 19.76 0 0 1-.364.033C7.443.346 4.25 2.185 2.228 5.012a11.875 11.875 0 0 0-2.119 5.243c-.096.659-.108.854-.108 1.747s.012 1.089.108 1.748c.652 4.506 3.86 8.292 8.209 9.695.779.25 1.6.422 2.534.525.363.04 1.935.04 2.299 0 1.611-.178 2.977-.577 4.323-1.264.207-.106.247-.134.219-.158-.02-.013-.9-1.193-1.955-2.62l-1.919-2.592-2.404-3.558a338.739 338.739 0 0 0-2.422-3.556c-.009-.002-.018 1.579-.023 3.51-.007 3.38-.01 3.515-.052 3.595a.426.426 0 0 1-.206.214c-.075.037-.14.044-.495.044H7.81l-.108-.068a.438.438 0 0 1-.157-.171l-.05-.106.006-4.703.007-4.705.072-.092a.645.645 0 0 1 .174-.143c.096-.047.134-.051.54-.051.478 0 .558.018.682.154.035.038 1.337 1.999 2.895 4.361a10760.433 10760.433 0 0 0 4.735 7.17l1.9 2.879.096-.063a12.317 12.317 0 0 0 2.466-2.163 11.944 11.944 0 0 0 2.824-6.134c.096-.66.108-.854.108-1.748 0-.893-.012-1.088-.108-1.747-.652-4.506-3.859-8.292-8.208-9.695a12.597 12.597 0 0 0-2.499-.523A33.119 33.119 0 0 0 11.573 0zm4.069 7.217c.347 0 .408.005.486.047a.473.473 0 0 1 .237.277c.018.06.023 1.365.018 4.304l-.006 4.218-.744-1.14-.746-1.14v-3.066c0-1.982.01-3.097.023-3.15a.478.478 0 0 1 .233-.296c.096-.05.13-.054.5-.054z"/>
-                    </svg>
-                    <span className="text-lg font-normal tracking-tight [font-family:var(--font-space-grotesk)]">Next.js</span>
-                  </div>
-                  <div className="flex items-center gap-3 text-slate-600 dark:text-slate-400">
-                    <ShieldCheck className="h-8 w-8" />
-                    <span className="text-lg font-normal tracking-tight [font-family:var(--font-space-grotesk)]">PostgreSQL</span>
-                  </div>
-                </div>
-                
-                {/* Duplicate set for seamless loop */}
-                <div className="flex items-center gap-12 min-w-max px-4 sm:px-6">
-                  <div className="flex items-center gap-3 text-slate-600 dark:text-slate-400">
-                    <Brain className="h-8 w-8" />
-                    <span className="text-lg font-normal tracking-tight [font-family:var(--font-space-grotesk)]">Google Gemini</span>
-                  </div>
-                  <div className="flex items-center gap-3 text-slate-600 dark:text-slate-400">
-                    <svg className="h-8 w-8" viewBox="0 0 24 24" fill="currentColor">
-                      <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/>
-                    </svg>
-                    <span className="text-lg font-normal tracking-tight [font-family:var(--font-space-grotesk)]">GitHub Models</span>
-                  </div>
-                  <div className="flex items-center gap-3 text-slate-600 dark:text-slate-400">
-                    <Target className="h-8 w-8" />
-                    <span className="text-lg font-normal tracking-tight [font-family:var(--font-space-grotesk)]">Azure AI</span>
-                  </div>
-                  <div className="flex items-center gap-3 text-slate-600 dark:text-slate-400">
-                    <Layers className="h-8 w-8" />
-                    <span className="text-lg font-normal tracking-tight [font-family:var(--font-space-grotesk)]">LangChain</span>
-                  </div>
-                  <div className="flex items-center gap-3 text-slate-600 dark:text-slate-400">
-                    <svg className="h-8 w-8" viewBox="0 0 24 24" fill="currentColor">
-                      <path d="M11.572 0c-.176 0-.31.001-.358.007a19.76 19.76 0 0 1-.364.033C7.443.346 4.25 2.185 2.228 5.012a11.875 11.875 0 0 0-2.119 5.243c-.096.659-.108.854-.108 1.747s.012 1.089.108 1.748c.652 4.506 3.86 8.292 8.209 9.695.779.25 1.6.422 2.534.525.363.04 1.935.04 2.299 0 1.611-.178 2.977-.577 4.323-1.264.207-.106.247-.134.219-.158-.02-.013-.9-1.193-1.955-2.62l-1.919-2.592-2.404-3.558a338.739 338.739 0 0 0-2.422-3.556c-.009-.002-.018 1.579-.023 3.51-.007 3.38-.01 3.515-.052 3.595a.426.426 0 0 1-.206.214c-.075.037-.14.044-.495.044H7.81l-.108-.068a.438.438 0 0 1-.157-.171l-.05-.106.006-4.703.007-4.705.072-.092a.645.645 0 0 1 .174-.143c.096-.047.134-.051.54-.051.478 0 .558.018.682.154.035.038 1.337 1.999 2.895 4.361a10760.433 10760.433 0 0 0 4.735 7.17l1.9 2.879.096-.063a12.317 12.317 0 0 0 2.466-2.163 11.944 11.944 0 0 0 2.824-6.134c.096-.66.108-.854.108-1.748 0-.893-.012-1.088-.108-1.747-.652-4.506-3.859-8.292-8.208-9.695a12.597 12.597 0 0 0-2.499-.523A33.119 33.119 0 0 0 11.573 0zm4.069 7.217c.347 0 .408.005.486.047a.473.473 0 0 1 .237.277c.018.06.023 1.365.018 4.304l-.006 4.218-.744-1.14-.746-1.14v-3.066c0-1.982.01-3.097.023-3.15a.478.478 0 0 1 .233-.296c.096-.05.13-.054.5-.054z"/>
-                    </svg>
-                    <span className="text-lg font-normal tracking-tight [font-family:var(--font-space-grotesk)]">Next.js</span>
-                  </div>
-                  <div className="flex items-center gap-3 text-slate-600 dark:text-slate-400">
-                    <ShieldCheck className="h-8 w-8" />
-                    <span className="text-lg font-normal tracking-tight [font-family:var(--font-space-grotesk)]">PostgreSQL</span>
-                  </div>
-                </div>
+                ))}
               </div>
             </div>
           </div>
         </section>
 
         {/* Features */}
-        <section id="features" className="py-24 md:py-32 bg-white dark:bg-black">
+  <section id="features" className="py-24 md:py-32 bg-white dark:bg-black scroll-mt-24">
           <div className="max-w-6xl mx-auto px-4 sm:px-6">
             <div className="text-center mb-16">
               <h2 className="text-3xl md:text-4xl font-bold text-slate-900 dark:text-white mb-4">
@@ -338,7 +313,7 @@ export default function Page() {
         </section>
 
         {/* How it Works */}
-        <section id="how-it-works" className="py-24 md:py-32 bg-gradient-to-b from-blue-50 to-white dark:from-blue-950/20 dark:to-black">
+  <section id="how-it-works" className="py-24 md:py-32 bg-gradient-to-b from-blue-50 to-white dark:from-blue-950/20 dark:to-black scroll-mt-24">
           <div className="max-w-6xl mx-auto px-4 sm:px-6">
             <div className="text-center mb-16">
               <h2 className="text-3xl md:text-4xl font-bold text-slate-900 dark:text-white mb-4">
@@ -379,7 +354,7 @@ export default function Page() {
         </section>
 
         {/* Benefits */}
-        <section className="py-24 md:py-32 bg-white dark:bg-black">
+  <section id="benefits" className="py-24 md:py-32 bg-white dark:bg-black scroll-mt-24">
           <div className="max-w-6xl mx-auto px-4 sm:px-6">
             <div className="text-center mb-16">
               <h2 className="text-3xl md:text-4xl font-bold text-slate-900 dark:text-white mb-4">
@@ -608,7 +583,7 @@ export default function Page() {
         </section>
 
         {/* FAQ */}
-        <section className="py-24 md:py-32 bg-gradient-to-b from-white to-slate-50 dark:from-black dark:to-slate-900/50">
+  <section id="faq" className="py-24 md:py-32 bg-gradient-to-b from-white to-slate-50 dark:from-black dark:to-slate-900/50 scroll-mt-24">
           <div className="max-w-4xl mx-auto px-4 sm:px-6">
             <div className="text-center mb-16">
               <h2 className="text-3xl md:text-4xl font-bold text-slate-900 dark:text-white mb-4">

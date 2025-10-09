@@ -8,7 +8,6 @@ import { PlusSquare, ListChecks, Settings as SettingsIcon, Search, User as UserI
 import Image from 'next/image';
 import { useEffect, useState } from 'react';
 import ThemeToggle from './ui/ThemeToggle';
-import LoginGateModal from './LoginGateModal';
 
 // Central nav config ensures consistency & single source of truth
 interface NavItem { key: string; href: string; label: string; icon: React.ElementType; exact?: boolean; auth?: 'required' | 'guest-ok'; }
@@ -30,7 +29,7 @@ const IconWrapper = ({ Icon, active }: { Icon: React.ElementType; active: boolea
   />
 );
 
-const SidebarLink = ({ item, expanded, isActive, onGate }: { item: NavItem; expanded: boolean; isActive: boolean; onGate?: () => void }) => {
+const SidebarLink = ({ item, expanded, isActive }: { item: NavItem; expanded: boolean; isActive: boolean }) => {
   const commonClasses = `${expanded ? 'flex h-10 w-full items-center gap-3 rounded-lg px-3' : 'flex h-12 w-12 items-center justify-center rounded-lg'} group relative focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-black transition-colors`;
   const palette = isActive
     ? 'bg-slate-100 text-slate-900 dark:bg-[#0f0f0f] dark:text-white'
@@ -39,19 +38,6 @@ const SidebarLink = ({ item, expanded, isActive, onGate }: { item: NavItem; expa
     <IconWrapper Icon={item.icon} active={isActive} />
     {expanded && <span className="text-sm font-medium truncate">{item.label}</span>}
   </>);
-  if (onGate) {
-    return (
-      <button
-        type="button"
-        onClick={onGate}
-        title={item.label}
-        className={`${commonClasses} ${palette}`}
-        aria-label={item.label}
-      >
-        {content}
-      </button>
-    );
-  }
   return (
     <Link
       href={item.href}
@@ -69,8 +55,6 @@ export default function DashboardSidebar() {
   const { data: session } = useSession();
   const pathname = usePathname();
   const [expanded, setExpanded] = useState(false);
-  // Removed unused isDark tracking
-  const [gateOpen, setGateOpen] = useState<null | string>(null);
 
   // Load persisted state and set sensible default based on viewport
   useEffect(() => {
@@ -122,18 +106,6 @@ export default function DashboardSidebar() {
         {NAV_ITEMS.filter(i => i.key !== 'profile' && i.key !== 'settings').map(item => {
           const isActive = item.exact ? pathname === item.href : pathname.startsWith(item.href);
           const requiresAuth = item.auth === 'required';
-          const showGate = !session && item.href.startsWith('/dashboard') && item.key !== 'home' && item.auth === 'guest-ok';
-          if (showGate) {
-            return (
-              <SidebarLink
-                key={item.key}
-                item={item}
-                expanded={expanded}
-                isActive={isActive}
-                onGate={() => setGateOpen(item.href)}
-              />
-            );
-          }
           if (requiresAuth && !session) return null;
           return (
             <SidebarLink
@@ -148,18 +120,6 @@ export default function DashboardSidebar() {
       <nav className={`mt-auto flex flex-col ${expanded ? 'items-stretch' : 'items-center'} gap-2 w-full`}>
         {NAV_ITEMS.filter(i => i.key === 'profile').map(item => {
           const isActive = item.exact ? pathname === item.href : pathname.startsWith(item.href);
-          const showGate = !session && item.auth === 'guest-ok';
-          if (showGate) {
-            return (
-              <SidebarLink
-                key={item.key}
-                item={item}
-                expanded={expanded}
-                isActive={isActive}
-                onGate={() => setGateOpen(item.href)}
-              />
-            );
-          }
           return (
             <SidebarLink key={item.key} item={item} expanded={expanded} isActive={isActive} />
           );
@@ -187,7 +147,6 @@ export default function DashboardSidebar() {
       >
         {expanded ? <ChevronLeft className="h-5 w-5" /> : <ChevronRight className="h-5 w-5" />}
       </button>
-  <LoginGateModal open={!!gateOpen} onClose={() => setGateOpen(null)} target={gateOpen || '/dashboard'} />
     </aside>
   );
 }

@@ -224,7 +224,6 @@ export default function NewRoadmapMobilePage() {
   const handleSaveRoadmap = async () => {
     if (!session) {
       show({ type: 'info', title: 'Perlu Login', message: 'Silakan login untuk menyimpan roadmap Anda.' });
-      window.location.href = '/login?callbackUrl=/dashboard/new/mobile';
       return;
     }
     if (!roadmapData) return;

@@ -6,9 +6,15 @@ import ThemeToggle from './ui/ThemeToggle';
 
 export default function LandingHeader() {
   const [dest, setDest] = useState<string>('/login?callbackUrl=%2Fdashboard%2Fnew');
-  const [isDark, setIsDark] = useState<boolean>(false);
+  const [, setIsDark] = useState<boolean>(false);
   const [menuOpen, setMenuOpen] = useState<boolean>(false);
   const moRef = useRef<MutationObserver | null>(null);
+  const navItems = [
+    { href: '#features', label: 'Fitur' },
+    { href: '#how-it-works', label: 'Cara Kerja' },
+    { href: '#benefits', label: 'Mengapa Next Step' },
+    { href: '#faq', label: 'FAQ' }
+  ];
 
   useEffect(() => {
     let mounted = true;
@@ -73,10 +79,20 @@ export default function LandingHeader() {
           {/* Desktop nav */}
           <nav className="hidden md:flex items-center gap-3 pr-3">
             <ThemeToggle />
-            <Link href="#features" className="text-sm font-medium light:text-slate-600 light:hover:text-slate-900 dark:text-neutral-100 dark:hover:text-neutral-300">Fitur</Link>
-            <Link href="#about" className="text-sm font-medium light:text-slate-600 light:hover:text-slate-900 dark:text-neutral-100 dark:hover:text-neutral-300">Tentang</Link>
+            {navItems.map(({ href, label }) => (
+              <Link
+                key={href}
+                href={href}
+                className="text-sm font-medium light:text-slate-600 light:hover:text-slate-900 dark:text-neutral-100 dark:hover:text-neutral-300 transition-colors duration-200"
+              >
+                {label}
+              </Link>
+            ))}
             <span aria-hidden className="mx-2 h-6 w-px bg-slate-200 dark:bg-slate-700" />
-            <Link href={dest} className="ml-1 inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium bg-slate-800 text-white hover:bg-slate-600">
+            <Link
+              href={dest}
+              className="ml-1 inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium bg-slate-800 text-white transition-colors duration-200 hover:bg-slate-600"
+            >
               Masuk
             </Link>
           </nav>
@@ -104,13 +120,21 @@ export default function LandingHeader() {
                 <div className="px-2 py-1">
                   <ThemeToggle />
                 </div>
-                <Link href="#features" onClick={() => setMenuOpen(false)} className="block rounded-lg px-3 py-2 text-sm font-medium light:text-slate-700 light:hover:bg-slate-100 dark:text-neutral-100 dark:hover:bg-white/10">Fitur</Link>
-                <Link href="#about" onClick={() => setMenuOpen(false)} className="block rounded-lg px-3 py-2 text-sm font-medium light:text-slate-700 light:hover:bg-slate-100 dark:text-neutral-100 dark:hover:bg-white/10">Tentang</Link>
+                {navItems.map(({ href, label }) => (
+                  <Link
+                    key={href}
+                    href={href}
+                    onClick={() => setMenuOpen(false)}
+                    className="block rounded-lg px-3 py-2 text-sm font-medium light:text-slate-700 light:hover:bg-slate-100 dark:text-neutral-100 dark:hover:bg-white/10 transition-colors duration-200"
+                  >
+                    {label}
+                  </Link>
+                ))}
                 <div className="mt-2 border-t border-slate-200/70 dark:border-white/10 pt-2">
                   <Link
                     href={dest}
                     onClick={() => setMenuOpen(false)}
-                    className="block text-center rounded-xl bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200"
+                    className="block text-center rounded-xl bg-slate-900 px-4 py-2 text-sm font-medium text-white transition-colors duration-200 hover:bg-slate-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200"
                   >
                     Masuk
                   </Link>

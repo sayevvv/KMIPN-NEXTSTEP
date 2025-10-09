@@ -412,7 +412,6 @@ export default function NewRoadmapPage() {
   if (saving) return;
     if (!session) {
   show({ type: 'info', title: 'Perlu Login', message: 'Silakan login untuk menyimpan roadmap Anda.' });
-      window.location.href = '/login?callbackUrl=/dashboard/new';
       return;
     }
     if (!roadmapData) {
