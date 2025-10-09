@@ -153,7 +153,7 @@ export default function ProfilePage() {
       <div className="h-full flex items-center justify-center p-6">
         <div className="max-w-md w-full bg-white border border-slate-200 rounded-2xl p-6 text-center">
           <h1 className="text-xl font-semibold text-slate-900">Profil</h1>
-          <p className="mt-2 text-slate-600">Anda belum masuk.</p>
+          <p className="mt-2 text-slate-600">Fitur ini baru tersedia untuk akun yang login dengan Google.</p>
           <Link href="/login?callbackUrl=/dashboard/profile" className="inline-flex mt-4 rounded-lg bg-blue-600 px-4 py-2 text-white font-semibold hover:bg-blue-700">Masuk</Link>
         </div>
       </div>
