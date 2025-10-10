@@ -15,6 +15,7 @@ export default function ReaderAssistantBubble() {
   const [ctx, setCtx] = useState<ReaderContext>(null);
   const [slideIn, setSlideIn] = useState(false);
   const [showNotice, setShowNotice] = useState(true);
+  const [suspended, setSuspended] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const composingRef = useRef(false);
 
@@ -56,6 +57,16 @@ export default function ReaderAssistantBubble() {
     }
     window.addEventListener('owi:open', onOpenReq as any);
     return () => window.removeEventListener('owi:open', onOpenReq as any);
+  }, []);
+
+  useEffect(() => {
+    function onOutlineToggle(e: any) {
+      const openOverlay = Boolean(e?.detail?.open);
+      setSuspended(openOverlay);
+      if (openOverlay) setOpen(false);
+    }
+    window.addEventListener('reader:outline-toggle', onOutlineToggle as any);
+    return () => window.removeEventListener('reader:outline-toggle', onOutlineToggle as any);
   }, []);
 
   // Trigger slide-in animation when opening
@@ -126,7 +137,7 @@ export default function ReaderAssistantBubble() {
   return (
     <>
       {/* Launcher */}
-      {!open && (
+      {!suspended && !open && (
         <div className="fixed z-50" style={{ bottom: 'calc(1.5rem + env(safe-area-inset-bottom,0px))', right: 'calc(1.5rem + env(safe-area-inset-right,0px))' }}>
           <button
             onClick={() => setOpen(true)}
@@ -141,7 +152,7 @@ export default function ReaderAssistantBubble() {
         </div>
       )}
       {/* Unified adaptive panel */}
-      {open && (
+  {!suspended && open && (
         <div className="fixed inset-0 z-50 flex items-end justify-end pointer-events-none p-3 sm:p-6">
           {/* Backdrop small screens */}
           <div className="absolute inset-0 bg-black/10 sm:bg-transparent" onClick={() => setOpen(false)} />

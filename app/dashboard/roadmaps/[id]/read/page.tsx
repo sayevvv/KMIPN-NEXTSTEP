@@ -125,8 +125,8 @@ export default async function ReadMaterialPage(props: any) {
   // Removed quizPassed and prefetch image logic (not used downstream after simplification).
 
   return (
-    <div className="relative h-full bg-white">
-      <div className="flex h-full flex-col xl:flex-row">
+    <div className="relative flex h-full min-h-0 flex-col bg-white">
+      <div className="flex flex-1 min-h-0 flex-col xl:flex-row">
         <ReaderRightTOC
           header={{
             backHref: `/dashboard/roadmaps/${roadmap.id}`,
@@ -135,7 +135,7 @@ export default async function ReadMaterialPage(props: any) {
           }}
           sections={outlineSections}
         />
-        <div className="flex-1">
+        <div className="flex-1 min-h-0">
           <div id="reader-scroller" className="h-full overflow-y-auto">
             <div className="px-4 pb-12 pt-6 sm:px-6 xl:px-10">
               <div className="mx-auto w-full max-w-3xl">

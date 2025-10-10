@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { ArrowLeft, List, X, Trophy } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ArrowLeft, ChevronLeft, List, X, Trophy } from "lucide-react";
 
 type ReaderOutlineNode = {
   label: string;
@@ -33,6 +33,13 @@ export default function ReaderRightTOC({ header, sections }: ReaderRightTOCProps
   const [mobileOpen, setMobileOpen] = useState(false);
   const hasSections = Array.isArray(sections) && sections.length > 0;
 
+  useEffect(() => {
+    try {
+      const event = new CustomEvent('reader:outline-toggle', { detail: { open: mobileOpen } });
+      window.dispatchEvent(event);
+    } catch {}
+  }, [mobileOpen]);
+
   return (
     <>
       <div className="w-full flex-none border-b border-slate-200 bg-white xl:w-[22rem] xl:border-b-0 xl:border-r xl:bg-slate-50">
@@ -44,8 +51,8 @@ export default function ReaderRightTOC({ header, sections }: ReaderRightTOCProps
               className="inline-flex items-center gap-2 rounded-full border border-slate-200 px-3 py-1.5 text-sm font-medium text-slate-700 hover:border-slate-300 hover:text-slate-900"
               aria-label="Kembali ke roadmap"
             >
-              <ArrowLeft className="h-4 w-4" />
-              <span>Kembali</span>
+              <ChevronLeft className="h-4 w-4" />
+              <span className="sr-only">Kembali</span>
             </Link>
             <div className="min-w-0 flex-1 text-center">
               <div className="text-[11px] uppercase tracking-wide text-slate-400">Materi Belajar</div>
@@ -161,7 +168,7 @@ export default function ReaderRightTOC({ header, sections }: ReaderRightTOCProps
       {hasSections && mobileOpen && (
         <div className="fixed inset-0 z-40 xl:hidden">
           <div className="absolute inset-0 bg-black/40" onClick={() => setMobileOpen(false)} aria-hidden="true" />
-          <div className="absolute inset-x-0 bottom-0 max-h-[75vh] rounded-t-3xl bg-white shadow-xl">
+          <div className="absolute inset-x-0 bottom-0 max-h-[75vh] rounded-t-3xl bg-white shadow-xl flex flex-col">
             <div className="flex items-center justify-between px-4 pt-4 pb-2">
               <div className="text-sm font-semibold text-slate-700">Daftar Materi</div>
               <button
@@ -173,8 +180,8 @@ export default function ReaderRightTOC({ header, sections }: ReaderRightTOCProps
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <nav className="px-2 pb-6">
-              <ul className="space-y-5 overflow-y-auto">
+            <nav className="flex-1 overflow-y-auto px-2 pb-6">
+              <ul className="space-y-5">
                 {sections.map((section, idx) => {
                   const sectionActive = section.nodes.some((node) => node.isActive);
                   const sectionLabelBase = "px-3 text-[11px] font-semibold uppercase tracking-wide transition-colors";
