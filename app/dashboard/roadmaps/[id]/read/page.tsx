@@ -138,57 +138,59 @@ export default async function ReadMaterialPage(props: any) {
         <div className="flex-1">
           <div id="reader-scroller" className="h-full overflow-y-auto">
             <div className="px-4 pb-12 pt-6 sm:px-6 xl:px-10">
-              <div className="mb-6 xl:hidden">
-                <ReaderHeroImage
-                  seed={String(roadmap.slug || roadmap.title || roadmap.id)}
-                  priority
-                  preloadId="reader"
+              <div className="mx-auto w-full max-w-3xl">
+                <div className="mb-6 xl:hidden">
+                  <ReaderHeroImage
+                    seed={String(roadmap.slug || roadmap.title || roadmap.id)}
+                    priority
+                    preloadId="reader"
+                  />
+                </div>
+                <div className="mb-6 hidden xl:block">
+                  <ReaderHeroImage
+                    seed={String(roadmap.slug || roadmap.title || roadmap.id)}
+                    priority
+                    preloadId="reader-desktop"
+                  />
+                </div>
+                <IncrementalMaterial
+                  key={`mat-${roadmap.id}-${m}-${s}`}
+                  roadmapId={roadmap.id}
+                  m={m}
+                  s={s}
+                  initialMaterial={current || null}
                 />
-              </div>
-              <div className="mb-6 hidden xl:block">
-                <ReaderHeroImage
-                  seed={String(roadmap.slug || roadmap.title || roadmap.id)}
-                  priority
-                  preloadId="reader-desktop"
-                />
-              </div>
-              <IncrementalMaterial
-                key={`mat-${roadmap.id}-${m}-${s}`}
-                roadmapId={roadmap.id}
-                m={m}
-                s={s}
-                initialMaterial={current || null}
-              />
-              <div className="mt-10 flex flex-col gap-4">
-                <div className="flex flex-wrap items-center justify-between gap-4">
-                  <div>
-                    {prevSubHref && (
-                      <NextMaterialLink
-                        href={prevSubHref}
-                        roadmapId={roadmap.id}
-                        m={m}
-                        s={s}
-                        className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-slate-900"
-                      >
-                        ← Sebelumnya
-                      </NextMaterialLink>
-                    )}
-                  </div>
-                  <div className="flex-1 text-center text-xs text-slate-500">
-                    {atLastSubInMilestone ? `Akhir tahap ${m + 1}` : `Bagian ${s + 1} dari ${totalSubs}`}
-                  </div>
-                  <div>
-                    {nextSubHref && (
-                      <NextMaterialLink
-                        href={nextSubHref}
-                        roadmapId={roadmap.id}
-                        m={m}
-                        s={s}
-                        className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-slate-900"
-                      >
-                        {atLastSubInMilestone ? 'Mulai Kuis →' : 'Selanjutnya →'}
-                      </NextMaterialLink>
-                    )}
+                <div className="mt-10 flex flex-col gap-4">
+                  <div className="flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                      {prevSubHref && (
+                        <NextMaterialLink
+                          href={prevSubHref}
+                          roadmapId={roadmap.id}
+                          m={m}
+                          s={s}
+                          className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-slate-900"
+                        >
+                          ← Sebelumnya
+                        </NextMaterialLink>
+                      )}
+                    </div>
+                    <div className="flex-1 text-center text-xs text-slate-500">
+                      {atLastSubInMilestone ? `Akhir tahap ${m + 1}` : `Bagian ${s + 1} dari ${totalSubs}`}
+                    </div>
+                    <div>
+                      {nextSubHref && (
+                        <NextMaterialLink
+                          href={nextSubHref}
+                          roadmapId={roadmap.id}
+                          m={m}
+                          s={s}
+                          className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-slate-900"
+                        >
+                          {atLastSubInMilestone ? 'Mulai Kuis →' : 'Selanjutnya →'}
+                        </NextMaterialLink>
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>

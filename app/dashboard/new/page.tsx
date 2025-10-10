@@ -802,13 +802,6 @@ export default function NewRoadmapPage() {
                 )}
               </div>
               <div className="sticky bottom-0 left-0 right-0 bg-white dark:bg-black pt-6 pb-2">
-                {/* Model AI indicator (read-only) */}
-                <div className="mb-3">
-                  <div className="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Model AI</div>
-                  <div className="w-full inline-flex items-center gap-2 border rounded-lg px-3 py-2 text-sm bg-slate-50 dark:bg-slate-900/50 border-slate-300 dark:border-slate-700">
-                    <span className="truncate">Gemini 2.5 Flash</span>
-                  </div>
-                </div>
                 <button
                   type="submit"
                   disabled={isLoading || genActive || analysisPending}

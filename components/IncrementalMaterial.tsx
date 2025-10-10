@@ -1,9 +1,10 @@
 "use client";
-import React, { useEffect, useState, useRef, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import type { Components } from 'react-markdown';
+import { RotateCcw } from 'lucide-react';
 // Lazy load flashcards to avoid blocking initial material paint
 const FlashcardsInline = dynamic(() => import('@/components/FlashcardsInline'), {
   loading: () => (
@@ -98,6 +99,7 @@ export default function IncrementalMaterial({ roadmapId, m, s, initialMaterial }
   const [sources, setSources] = useState<{ title: string; url: string }[] | null>(null);
   const [sourcesLoading, setSourcesLoading] = useState(false);
   const [sourcesError, setSourcesError] = useState<string | null>(null);
+  const latestFetchKeyRef = useRef('');
   // Background generation disabled per new flow (only first node auto, others manual)
   // const [backgroundGen, setBackgroundGen] = useState(false);
   // Reset state when navigation (m,s) changes.
@@ -166,41 +168,44 @@ export default function IncrementalMaterial({ roadmapId, m, s, initialMaterial }
   }, [material, roadmapId, m, s]);
 
   // Fetch enriched explanation sources once material is available (do not block main material render)
-  useEffect(() => {
-    let aborted = false;
-    (async () => {
-      if (!material) return; // need material context
-      // Build lightweight topic + detail for explanation endpoint
+  const fetchSources = useCallback(async () => {
+    if (!material) return;
+    const fetchKey = `${roadmapId}-${m}-${s}-${material.title ?? ''}`;
+    latestFetchKeyRef.current = fetchKey;
+    setSourcesLoading(true);
+    setSourcesError(null);
+    try {
       const topic = material.title?.slice(0, 120) || 'Materi';
-      const bodyPreview = (material.body || '').split(/\n+/).slice(0,4).join('\n').slice(0, 600);
-      setSourcesLoading(true); setSourcesError(null);
-      try {
-        const res = await fetch('/api/generate-explanation', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ 
-            topic, 
-            details: bodyPreview,
-            roadmapId,
-            milestoneIdx: m,
-            subbabIdx: s,
-          })
-        });
-        if (!res.ok) {
-          throw new Error('Gagal memuat sumber');
-        }
-        const j = await res.json();
-        if (!aborted && Array.isArray(j?.sources)) {
-          setSources(j.sources.filter((s: any) => s && s.title && s.url));
-        }
-      } catch (e: any) {
-        if (!aborted) setSourcesError(e.message || 'Gagal memuat sumber');
-      } finally {
-        if (!aborted) setSourcesLoading(false);
+      const bodyPreview = (material.body || '').split(/\n+/).slice(0, 4).join('\n').slice(0, 600);
+      const res = await fetch('/api/generate-explanation', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          topic,
+          details: bodyPreview,
+          roadmapId,
+          milestoneIdx: m,
+          subbabIdx: s,
+        })
+      });
+      if (!res.ok) {
+        throw new Error('Gagal memuat sumber');
       }
-    })();
-    return () => { aborted = true; };
+      const j = await res.json();
+      if (latestFetchKeyRef.current === fetchKey && Array.isArray(j?.sources)) {
+        setSources(j.sources.filter((s: any) => s && s.title && s.url));
+      }
+    } catch (e: any) {
+      if (latestFetchKeyRef.current === fetchKey) setSourcesError(e.message || 'Gagal memuat sumber');
+    } finally {
+      if (latestFetchKeyRef.current === fetchKey) setSourcesLoading(false);
+    }
   }, [material, roadmapId, m, s]);
+
+  useEffect(() => {
+    if (!material) return;
+    fetchSources();
+  }, [material, fetchSources]);
 
   // Dispatch context to assistant when material changes (and is available)
   useEffect(() => {
@@ -320,9 +325,25 @@ export default function IncrementalMaterial({ roadmapId, m, s, initialMaterial }
       ) : null}
       {/* Sources (Sumber Referensi) */}
       <div className="mt-8 border-t border-slate-200 pt-6">
-        <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-2">Sumber Referensi
-          {sourcesLoading ? <span className="text-xs font-normal text-slate-500">(memuat…)</span> : null}
-        </h3>
+        <div className="flex items-start justify-between gap-3">
+          <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-2">Sumber Referensi
+            {sourcesLoading ? <span className="text-xs font-normal text-slate-500">(memuat…)</span> : null}
+          </h3>
+          {(sources?.length || sourcesError) ? (
+            <button
+              type="button"
+              onClick={() => fetchSources()}
+              disabled={sourcesLoading}
+              className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60"
+              title="Cari ulang sumber referensi"
+              aria-label="Cari ulang sumber referensi"
+            >
+              <RotateCcw className="h-4 w-4" />
+              <span className="hidden sm:inline">Muat ulang</span>
+            </button>
+          ) : null}
+        </div>
+        <p className="mt-2 text-xs text-slate-500">Gunakan tautan berikut untuk pendalaman materi. Jelajahi halaman sumber agar pembelajaranmu berlanjut lebih jauh.</p>
         {sourcesError && !sourcesLoading ? (
           <div className="mt-2 text-xs text-red-600">{sourcesError}</div>
         ) : null}
@@ -341,7 +362,7 @@ export default function IncrementalMaterial({ roadmapId, m, s, initialMaterial }
             </li>
           ))}
         </ul>
-        <p className="mt-4 text-[11px] text-slate-500 leading-relaxed">Sumber diambil otomatis untuk memberi referensi lanjutan. Verifikasi informasi jika digunakan untuk keputusan penting.</p>
+        <p className="mt-4 text-[11px] text-slate-500 leading-relaxed">Sumber diambil otomatis sebagai pijakan belajar lanjutan. Selalu verifikasi keandalan link sebelum dijadikan acuan utama.</p>
       </div>
       <FlashcardsInline initialCtx={{ title: material?.title || '', body: material?.body || '', points: Array.isArray(material?.points) ? material.points : [], roadmapId, m, s }} />
       {/* Removed explicit back link; header already provides navigation. */}

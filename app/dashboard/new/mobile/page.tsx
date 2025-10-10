@@ -356,14 +356,6 @@ export default function NewRoadmapMobilePage() {
             </div>
           </div>
         )}
-        {/* Model indicator (read-only) */}
-        <div className="mt-4 flex items-center">
-          <div className="inline-flex items-center gap-1.5 text-xs text-slate-600 dark:text-neutral-300 px-2 py-1">
-            <Sparkles className="h-4 w-4 text-blue-600" />
-            <span className="font-medium">Model:</span>
-            <span className="truncate">Gemini 2.5 Flash</span>
-          </div>
-        </div>
         {/* Submit button in normal flow (not floating) */}
         <div className="mt-5">
           <button type="submit" disabled={isLoading || analysisPending} className="w-full px-4 py-3 font-semibold text-white transition-colors bg-blue-600 rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-60">
