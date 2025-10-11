@@ -41,14 +41,21 @@ export default async function QuizPage(props: any) {
 
   return (
     <div className="h-full overflow-y-auto bg-white">
-      <header className="relative p-6 border-b border-slate-200">
-        <Link href={backHref} className="absolute left-6 top-1/2 -translate-y-1/2 inline-flex items-center gap-2 text-slate-700 hover:text-slate-900">
-          <ArrowLeft className="h-5 w-5" />
-          <span className="font-medium">Kembali</span>
-        </Link>
-        <div className="text-center">
-          <div className="text-xs font-medium tracking-wide text-slate-500 uppercase">Kuis {quizNumber}</div>
-          <h1 className="text-xl font-bold text-slate-900">{(roadmap as any).title}</h1>
+      <header className="p-4 sm:p-6 border-b border-slate-200">
+        <div className="flex items-center justify-between gap-3">
+          <Link
+            href={backHref}
+            className="inline-flex items-center gap-2 text-slate-700 hover:text-slate-900"
+            aria-label="Kembali"
+          >
+            <ArrowLeft className="h-5 w-5" />
+            <span className="hidden sm:inline font-medium">Kembali</span>
+          </Link>
+          <div className="flex-1 text-center">
+            <div className="text-xs font-medium tracking-wide text-slate-500 uppercase">Kuis {quizNumber}</div>
+            <h1 className="text-lg sm:text-xl font-bold text-slate-900 truncate sm:whitespace-normal">{(roadmap as any).title}</h1>
+          </div>
+          <div className="w-8 sm:w-12" aria-hidden />
         </div>
       </header>
       <main className="max-w-3xl mx-auto p-6">

@@ -8,6 +8,55 @@ import { cache } from 'react';
  * - Personal (tidak dicache karena tergantung userId)
  */
 
+async function attachTopicsAndAggregates(items: any[]) {
+  if (!Array.isArray(items) || items.length === 0) return Array.isArray(items) ? items : [];
+  try {
+    const ids = items.map((i: any) => i.id).filter(Boolean);
+    if (!ids.length) return items;
+
+    const [topicRows, aggRows] = await Promise.all([
+      (prisma as any).roadmapTopic.findMany({
+        where: { roadmapId: { in: ids } },
+        include: { topic: true },
+        orderBy: [{ isPrimary: 'desc' }, { confidence: 'desc' }],
+      }),
+      (prisma as any).roadmapAggregates.findMany({
+        where: { roadmapId: { in: ids } },
+        select: { roadmapId: true, avgStars: true, ratingsCount: true },
+      }),
+    ]);
+
+    const topicsByRoadmap: Record<string, Array<{ slug: string; name: string; isPrimary: boolean }>> = {};
+    for (const row of topicRows) {
+      if (!row?.roadmapId || !row?.topic) continue;
+      const arr = (topicsByRoadmap[row.roadmapId] ||= []);
+      arr.push({
+        slug: row.topic.slug,
+        name: row.topic.name,
+        isPrimary: !!row.isPrimary,
+      });
+    }
+
+    const aggByRoadmap: Record<string, { avgStars?: number | null; ratingsCount?: number | null }> = {};
+    for (const agg of aggRows) {
+      if (!agg?.roadmapId) continue;
+      aggByRoadmap[agg.roadmapId] = {
+        avgStars: agg.avgStars ?? 0,
+        ratingsCount: agg.ratingsCount ?? 0,
+      };
+    }
+
+    return items.map((item: any) => ({
+      ...item,
+      topics: (topicsByRoadmap[item.id] || []).slice(0, 5),
+      avgStars: aggByRoadmap[item.id]?.avgStars ?? 0,
+      ratingsCount: aggByRoadmap[item.id]?.ratingsCount ?? 0,
+    }));
+  } catch {
+    return items;
+  }
+}
+
 // Non-personal (popular/recommended) — aman dicache
 export const loadRecommendedTopics = cache(async () => {
   try {
@@ -26,9 +75,15 @@ export const loadPopular = cache(async () => {
       where: { published: true },
       orderBy: [{ createdAt: 'desc' }],
       take: 12,
-      select: { id: true, title: true, slug: true, verified: true, user: { select: { name: true, image: true } } },
+      select: {
+        id: true,
+        title: true,
+        slug: true,
+        verified: true,
+        user: { select: { name: true, image: true } },
+      },
     });
-    return items;
+    return await attachTopicsAndAggregates(items);
   } catch { return []; }
 });
 
@@ -58,6 +113,17 @@ export async function loadForYou(userId?: string) {
     if (!topicIds.length) return [];
     const candidates = await (prisma as any).roadmapTopic.findMany({ where: { topicId: { in: topicIds } }, select: { roadmapId: true } });
     const roadmapIds = Array.from(new Set(candidates.map((c: any) => c.roadmapId)));
-    return await (prisma as any).roadmap.findMany({ where: { id: { in: roadmapIds }, published: true }, select: { id: true, title: true, slug: true, verified: true, user: { select: { name: true, image: true } } }, take: 12 });
+    const items = await (prisma as any).roadmap.findMany({
+      where: { id: { in: roadmapIds }, published: true },
+      select: {
+        id: true,
+        title: true,
+        slug: true,
+        verified: true,
+        user: { select: { name: true, image: true } },
+      },
+      take: 12,
+    });
+    return await attachTopicsAndAggregates(items);
   } catch { return []; }
 }

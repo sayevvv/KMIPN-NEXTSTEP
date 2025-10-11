@@ -60,13 +60,25 @@ export default async function RoadmapIndexPage({ searchParams }: { searchParams:
   const clones = savedIds.length ? await prisma.roadmap.findMany({ where: { userId: session.user.id, sourceId: { in: savedIds } }, select: { id: true, sourceId: true } }) : [];
   const cloneBySource: Record<string, string> = Object.fromEntries((clones as any).map((c: any) => [c.sourceId as string, c.id as string]));
   // Attach topics to saved items
-  const savedTopicRows = savedItemsRaw.length ? await (prisma as any).roadmapTopic.findMany({ where: { roadmapId: { in: savedItemsRaw.map((i: any) => i.id) } }, include: { topic: true }, orderBy: [{ isPrimary: 'desc' }, { confidence: 'desc' }] }) : [];
+  const savedIdsUnique = savedItemsRaw.map((i: any) => i.id);
+  const savedTopicRows = savedItemsRaw.length ? await (prisma as any).roadmapTopic.findMany({ where: { roadmapId: { in: savedIdsUnique } }, include: { topic: true }, orderBy: [{ isPrimary: 'desc' }, { confidence: 'desc' }] }) : [];
   const topicsBySaved: Record<string, Array<{ slug: string; name: string; isPrimary: boolean }>> = {};
   for (const r of savedTopicRows) {
     const arr = (topicsBySaved[r.roadmapId] ||= []);
     if (r.topic) arr.push({ slug: r.topic.slug, name: r.topic.name, isPrimary: !!r.isPrimary });
   }
-  const savedWithTopics = savedItemsRaw.map((i: any) => ({ ...i, topics: (topicsBySaved[i.id] || []).slice(0, 5), _cloneId: cloneBySource[i.id] || null }));
+  const savedAggRows = savedItemsRaw.length ? await (prisma as any).roadmapAggregates.findMany({ where: { roadmapId: { in: savedIdsUnique } }, select: { roadmapId: true, avgStars: true, ratingsCount: true } }) : [];
+  const aggBySaved: Record<string, { avgStars?: number | null; ratingsCount?: number | null }> = Object.fromEntries(
+    savedAggRows.map((agg: any) => [agg.roadmapId, { avgStars: agg.avgStars ?? 0, ratingsCount: agg.ratingsCount ?? 0 }])
+  );
+
+  const savedWithTopics = savedItemsRaw.map((i: any) => ({
+    ...i,
+    topics: (topicsBySaved[i.id] || []).slice(0, 5),
+    avgStars: aggBySaved[i.id]?.avgStars ?? 0,
+    ratingsCount: aggBySaved[i.id]?.ratingsCount ?? 0,
+    _cloneId: cloneBySource[i.id] || null,
+  }));
   const saveOrder = Object.fromEntries(savedIds.map((id, idx) => [id, idx]));
   const savedItems = savedWithTopics.sort((a: any, b: any) => (saveOrder[a.id] ?? 0) - (saveOrder[b.id] ?? 0));
 

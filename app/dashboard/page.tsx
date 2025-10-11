@@ -1,11 +1,11 @@
 /** Dashboard home: hero CTA + initial popular & recommended topics (server) then client hydrator. */
 // app/dashboard/page.tsx
-import { prisma } from '@/lib/prisma';
 import DeveloperChoiceSidebar from '../../components/DeveloperChoiceSidebar';
 import GuardedLink from '@/components/GuardedLink';
 import DashboardHydrator from '@/components/DashboardHydrator';
 import HologyInfoButton from '@/components/HologyInfoButton';
 import Link from 'next/link';
+import { loadPopular, loadRecommendedTopics } from '@/lib/dashboardData';
 
 async function RecommendedTopics({ promise }: { promise: Promise<any[]> }) {
   const topics = await promise;
@@ -22,38 +22,6 @@ async function RecommendedTopics({ promise }: { promise: Promise<any[]> }) {
 }
 
 // --- Data loaders (can be cached / streamed) ---
-
-async function loadRecommendedTopics() {
-  try {
-    const rows = await (prisma as any).roadmapTopic.groupBy({ by: ['topicId'], _count: { topicId: true }, orderBy: { _count: { topicId: 'desc' } }, take: 8 });
-    const ids = rows.map((r: any) => r.topicId);
-    const topics = await (prisma as any).topic.findMany({ where: { id: { in: ids } } });
-    const byId: Record<string, any> = Object.fromEntries((topics as any).map((t: any) => [t.id, t]));
-    return rows.map((r: any) => byId[r.topicId]).filter(Boolean);
-  } catch { return []; }
-}
-
-async function loadPopular() {
-  try {
-    const roadmaps = await (prisma as any).roadmap.findMany({
-      where: { published: true },
-      orderBy: [{ createdAt: 'desc' }],
-      take: 12,
-      select: { id: true, title: true, slug: true, verified: true, user: { select: { name: true, image: true } } },
-    });
-    if (!roadmaps.length) return [];
-    const ids = roadmaps.map((r: any) => r.id);
-    const topicLinks = await (prisma as any).roadmapTopic.findMany({
-      where: { roadmapId: { in: ids } },
-      select: { roadmapId: true, isPrimary: true, topic: { select: { slug: true, name: true } } }
-    });
-    const byRoadmap: Record<string, any[]> = {};
-    for (const tl of topicLinks) {
-      (byRoadmap[tl.roadmapId] ||= []).push({ slug: tl.topic.slug, name: tl.topic.name, isPrimary: tl.isPrimary });
-    }
-    return roadmaps.map((r: any) => ({ ...r, topics: byRoadmap[r.id] || [] }));
-  } catch { return []; }
-}
 
 // Removed unused loadInProgress and loadForYou helpers (client hydrator handles)
 

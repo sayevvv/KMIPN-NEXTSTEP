@@ -87,12 +87,23 @@ const getData = cache(async function getData(params: BrowseParams) {
 
 async function getPopularTopics(limit = 12) {
   try {
-    const rows = await (prisma as any).roadmapTopic.groupBy({ by: ['topicId'], _count: { topicId: true }, orderBy: { _count: { topicId: 'desc' } }, take: limit });
+    const rows = await (prisma as any).roadmapTopic.groupBy({
+      by: ['topicId'],
+      _count: { topicId: true },
+      orderBy: { _count: { topicId: 'desc' } },
+      take: limit,
+      where: { roadmap: { published: true } },
+    });
     const ids = rows.map((r: any) => r.topicId);
     if (!ids.length) return [];
-    const topics = await (prisma as any).topic.findMany({ where: { id: { in: ids } }, select: { id: true, slug: true, name: true } });
+    const topics = await (prisma as any).topic.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, slug: true, name: true },
+    });
     const byId: Record<string, any> = Object.fromEntries(topics.map((t: any) => [t.id, t]));
-    return rows.map((r: any) => byId[r.topicId]).filter(Boolean);
+    return rows
+      .map((r: any) => byId[r.topicId])
+      .filter((t: any) => t && t.slug && t.name);
   } catch { return []; }
 }
 
