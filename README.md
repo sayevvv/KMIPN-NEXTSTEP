@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="public/logo/logonextstep.png" alt="NEXTSTEP Logo" width="200" />
+
 # NEXTSTEP
 
 _AI-assisted personalized roadmap & incremental learning platform._
