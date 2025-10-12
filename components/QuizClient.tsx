@@ -40,6 +40,7 @@ export default function QuizClient({ roadmapId, milestoneIndex, topic: _topic, n
 
   const storageKey = React.useMemo(() => `quizState:${roadmapId}:${milestoneIndex}`, [roadmapId, milestoneIndex]);
   const restoredRef = React.useRef(false);
+  const analysisRef = React.useRef<HTMLDivElement | null>(null);
 
   const MAX_WORDS = 120;
   const truncateWords = React.useCallback((text: string, maxWords = MAX_WORDS) => {
@@ -95,11 +96,6 @@ export default function QuizClient({ roadmapId, milestoneIndex, topic: _topic, n
     try {
       localStorage.removeItem(storageKey);
     } catch {}
-    
-    // Scroll to top of page smoothly
-    setTimeout(() => {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }, 100);
   }, [storageKey]);
 
   const loadQuiz = React.useCallback(async ({ force = false }: { force?: boolean } = {}) => {
@@ -240,9 +236,11 @@ export default function QuizClient({ roadmapId, milestoneIndex, topic: _topic, n
       setAnalysisText(buildAnalysisMCQ(questions, answers, null, sc));
     } catch {}
 
-    // Scroll to top of page smoothly
+    // Scroll to analysis section smoothly
     setTimeout(() => {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (analysisRef.current) {
+        analysisRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
     }, 100);
 
     // Save answers and score (no pass gating)
@@ -338,7 +336,7 @@ export default function QuizClient({ roadmapId, milestoneIndex, topic: _topic, n
       )}
 
       {submitted && (
-        <div className="mb-6">
+        <div className="mb-6" ref={analysisRef}>
           {analysisLoading ? (
             <div className="rounded-xl border border-slate-200 bg-gradient-to-r from-slate-50 via-slate-100 to-slate-50 p-4 dark:border-white/10 dark:from-white/5 dark:via-white/10 dark:to-white/5">
               <div className="animate-pulse space-y-3">
