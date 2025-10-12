@@ -98,7 +98,7 @@ export default function RoadmapCard({
         </div>
         <div className="min-h-[20px] ml-3">
           {item.verified ? (
-            <span className="inline-flex items-center rounded-full bg-emerald-50 text-emerald-700 text-[11px] px-2 py-0.5 border border-emerald-200 dark:bg-emerald-900/30 dark:border-emerald-700 dark:text-emerald-300">Dev's Choice</span>
+            <span className="inline-flex items-center rounded-full bg-emerald-50 text-emerald-700 text-[11px] px-2 py-0.5 border border-emerald-200 dark:bg-emerald-900/30 dark:border-emerald-700 dark:text-emerald-300">Dev&apos;s Choice</span>
           ) : null}
         </div>
       </div>
