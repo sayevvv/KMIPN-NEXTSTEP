@@ -659,23 +659,23 @@ export default function NewRoadmapPage() {
               onClick={() => onClick(m)}
               className="w-full text-left group"
             >
-              <div className="rounded-lg border border-slate-200 bg-white p-4 hover:border-blue-400 transition-colors">
+              <div className="rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-[#0b0b0b] p-4 hover:border-blue-400 dark:hover:border-blue-500 transition-colors">
                 <div className="flex items-start justify-between gap-4">
                   <div>
-                    <div className="text-xs font-semibold tracking-widest uppercase text-blue-600">{m.timeframe || `Tahap ${idx + 1}`}</div>
-                    <h3 className="mt-1 text-lg font-bold text-slate-900 group-hover:text-blue-700">{m.topic}</h3>
+                    <div className="text-xs font-semibold tracking-widest uppercase text-blue-600 dark:text-blue-400">{m.timeframe || `Tahap ${idx + 1}`}</div>
+                    <h3 className="mt-1 text-lg font-bold text-slate-900 dark:text-white group-hover:text-blue-700 dark:group-hover:text-blue-400">{m.topic}</h3>
                   </div>
-                  <div className="flex-shrink-0 text-sm text-slate-500">{m.estimated_dates || ''}</div>
+                  <div className="flex-shrink-0 text-sm text-slate-500 dark:text-slate-400">{m.estimated_dates || ''}</div>
                 </div>
                 {Array.isArray((m as any).subbab) && (m as any).subbab.length ? (
-                  <ul className="mt-3 space-y-2 text-sm text-slate-700">
+                  <ul className="mt-3 space-y-2 text-sm text-slate-700 dark:text-slate-300">
                     {(m as any).subbab.map((title: string, ti: number) => (
-                      <li key={ti} className="leading-relaxed list-disc list-inside text-slate-700">{title}</li>
+                      <li key={ti} className="leading-relaxed list-disc list-inside text-slate-700 dark:text-slate-300">{title}</li>
                     ))}
                   </ul>
                 ) : null}
                 {m.daily_duration && (
-                  <div className="mt-3 text-xs text-slate-500">Durasi harian: {m.daily_duration}</div>
+                  <div className="mt-3 text-xs text-slate-500 dark:text-slate-400">Durasi harian: {m.daily_duration}</div>
                 )}
               </div>
             </button>
@@ -718,31 +718,31 @@ export default function NewRoadmapPage() {
             )}
             <form ref={formRef} onSubmit={handleSubmit} className={cn("flex flex-col flex-grow min-h-0 mt-8 border rounded-xl p-3 transition-colors", inputInvalid ? 'border-red-400 shadow-[0_0_0_1px_rgba(248,113,113,0.4)]' : 'border-transparent') } aria-describedby={inputInvalid ? 'analysis-invalid-desc' : undefined}>
               {/* Pilih mode prompt */}
-              <div className="flex p-1 mb-6 bg-slate-100 rounded-lg">
-                <button type="button" disabled={genActive} onClick={() => setPromptMode('simple')} className={`w-1/2 p-2 text-sm font-semibold rounded-md transition-colors ${promptMode === 'simple' ? 'bg-white shadow text-blue-600' : 'text-slate-500'} ${genActive ? 'opacity-60 cursor-not-allowed' : ''}`}>Simple</button>
-                <button type="button" disabled={genActive} onClick={() => setPromptMode('advanced')} className={`w-1/2 p-2 text-sm font-semibold rounded-md transition-colors ${promptMode === 'advanced' ? 'bg-white shadow text-blue-600' : 'text-slate-500'} ${genActive ? 'opacity-60 cursor-not-allowed' : ''}`}>Advanced</button>
+              <div className="flex p-1 mb-6 bg-slate-100 dark:bg-slate-800 rounded-lg">
+                <button type="button" disabled={genActive} onClick={() => setPromptMode('simple')} className={`w-1/2 p-2 text-sm font-semibold rounded-md transition-colors ${promptMode === 'simple' ? 'bg-white dark:bg-slate-900 shadow text-blue-600 dark:text-blue-400' : 'text-slate-500 dark:text-slate-400'} ${genActive ? 'opacity-60 cursor-not-allowed' : ''}`}>Simple</button>
+                <button type="button" disabled={genActive} onClick={() => setPromptMode('advanced')} className={`w-1/2 p-2 text-sm font-semibold rounded-md transition-colors ${promptMode === 'advanced' ? 'bg-white dark:bg-slate-900 shadow text-blue-600 dark:text-blue-400' : 'text-slate-500 dark:text-slate-400'} ${genActive ? 'opacity-60 cursor-not-allowed' : ''}`}>Advanced</button>
               </div>
               <div className="mt-4 flex-grow overflow-y-auto pr-2 min-h-0 no-scrollbar">
                 {promptMode === 'simple' ? (
                   <div>
-                    <label htmlFor="prompt" className="block text-sm font-medium text-slate-700 mb-1.5">Apa yang ingin kamu pelajari?</label>
-                    <textarea ref={el => { if (promptMode === 'simple') primaryInputRef.current = el; }} id="prompt" disabled={genActive} value={simpleDetails} onChange={(e) => { setSimpleDetails(e.target.value); if (inputInvalid) setInputInvalid(false); }} required placeholder="Contoh: Belajar Next.js dari nol untuk bikin portfolio. Waktu luang 1-2 jam per hari." className="w-full h-28 px-3 py-2 transition-colors border rounded-lg shadow-sm border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:bg-slate-100 disabled:text-slate-500"/>
+                    <label htmlFor="prompt" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">Apa yang ingin kamu pelajari?</label>
+                    <textarea ref={el => { if (promptMode === 'simple') primaryInputRef.current = el; }} id="prompt" disabled={genActive} value={simpleDetails} onChange={(e) => { setSimpleDetails(e.target.value); if (inputInvalid) setInputInvalid(false); }} required placeholder="Contoh: Belajar Next.js dari nol untuk bikin portfolio. Waktu luang 1-2 jam per hari." className="w-full h-28 px-3 py-2 transition-colors border rounded-lg shadow-sm border-slate-300 dark:border-slate-600 dark:bg-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:bg-slate-100 disabled:text-slate-500"/>
                   </div>
                 ) : (
                   <div className="space-y-4">
                     {/* 1. Topik Utama */}
                     <div>
-                      <label htmlFor="topic" className="block text-sm font-medium text-slate-700 mb-1.5">Topik Utama</label>
-                      <input ref={el => { if (promptMode === 'advanced') primaryInputRef.current = el; }} id="topic" disabled={genActive} type="text" value={topic} onChange={(e) => { setTopic(e.target.value); if (inputInvalid) setInputInvalid(false); }} placeholder="Contoh: Belajar Next.js dari Dasar" className="w-full px-3 py-2 transition-colors border rounded-lg shadow-sm border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:bg-slate-100 disabled:text-slate-500" required/>
+                      <label htmlFor="topic" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">Topik Utama</label>
+                      <input ref={el => { if (promptMode === 'advanced') primaryInputRef.current = el; }} id="topic" disabled={genActive} type="text" value={topic} onChange={(e) => { setTopic(e.target.value); if (inputInvalid) setInputInvalid(false); }} placeholder="Contoh: Belajar Next.js dari Dasar" className="w-full px-3 py-2 transition-colors border rounded-lg shadow-sm border-slate-300 dark:border-slate-600 dark:bg-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:bg-slate-100 disabled:text-slate-500" required/>
                     </div>
                     {/* 2. Level Pengguna */}
                     <div>
-                      <label htmlFor="userLevel" className="block text-sm font-medium text-slate-700 mb-1.5">Level Pengguna</label>
+                      <label htmlFor="userLevel" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">Level Pengguna</label>
                       <select disabled={genActive}
                         id="userLevel"
                         value={userLevel}
                         onChange={(e) => setUserLevel(e.target.value as any)}
-                        className="w-full px-3 py-2 transition-colors border rounded-lg shadow-sm border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white dark:bg-slate-900 dark:border-slate-700 dark:text-slate-100"
+                        className="w-full px-3 py-2 transition-colors border rounded-lg shadow-sm border-slate-300 dark:border-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white dark:bg-slate-900 dark:text-slate-100"
                       >
                         <option value="beginner">Baru mulai dari nol</option>
                         <option value="intermediate">{`Sudah paham dasar-dasar ${topic || 'topik ini'}`}</option>
@@ -751,13 +751,13 @@ export default function NewRoadmapPage() {
                     </div>
                     {/* 3. Tujuan Akhir */}
                     <div>
-                      <label htmlFor="goal" className="block text-sm font-medium text-slate-700 mb-1.5">Tujuan Akhir <span className="text-slate-400">(Opsional)</span></label>
-                      <input id="goal" disabled={genActive} type="text" value={finalGoal} onChange={(e) => setFinalGoal(e.target.value)} placeholder="Contoh: Lulus ujian sertifikasi" className="w-full px-3 py-2 text-sm border rounded-lg shadow-sm border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-slate-100 disabled:text-slate-500"/>
+                      <label htmlFor="goal" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">Tujuan Akhir <span className="text-slate-400">(Opsional)</span></label>
+                      <input id="goal" disabled={genActive} type="text" value={finalGoal} onChange={(e) => setFinalGoal(e.target.value)} placeholder="Contoh: Lulus ujian sertifikasi" className="w-full px-3 py-2 text-sm border rounded-lg shadow-sm border-slate-300 dark:border-slate-600 dark:bg-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-slate-100 disabled:text-slate-500"/>
                     </div>
                     {/* 4. Pengaturan Waktu (toggle) */}
                     <div className="pt-2">
                       <div className="flex items-center justify-between">
-                        <span className="text-sm font-medium text-slate-700">Pengaturan Waktu</span>
+                        <span className="text-sm font-medium text-slate-700 dark:text-slate-300">Pengaturan Waktu</span>
                         <label className="inline-flex items-center gap-2">
                           <input disabled={genActive}
                             type="checkbox"

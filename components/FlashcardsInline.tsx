@@ -91,15 +91,15 @@ export default function FlashcardsInline({ initialCtx }: { initialCtx?: ReaderCt
   return (
     <section aria-label="Flashcards" className="mt-8">
   {/* Title */}
-  <div className="text-[10px] font-semibold tracking-wider uppercase text-slate-500">Flashcard</div>
+  <div className="text-[10px] font-semibold tracking-wider uppercase text-slate-500 dark:text-slate-400">Flashcard</div>
   <div className="relative mx-auto w-full max-w-[18rem] sm:max-w-[20rem] md:max-w-[20rem] [perspective:1000px]">
         {/* Blue thick drop behind the card */}
-  <div aria-hidden className="pointer-events-none absolute inset-0 translate-x-3 translate-y-3 sm:translate-x-4 sm:translate-y-4 rounded-[28px] bg-gradient-to-br from-blue-500 via-blue-600 to-blue-700"></div>
+  <div aria-hidden className="pointer-events-none absolute inset-0 translate-x-3 translate-y-3 sm:translate-x-4 sm:translate-y-4 rounded-[28px] bg-gradient-to-br from-blue-500 via-blue-600 to-blue-700 dark:from-blue-600 dark:via-blue-700 dark:to-blue-800"></div>
         {/* Foreground card with flip */}
         <div className="relative z-10">
           {loading ? (
-            <div className="rounded-[28px] border border-slate-200 bg-white h-[22rem] sm:h-[24rem] md:h-[28rem] flex items-center justify-center text-center px-6 shadow-sm">
-              <div className="text-sm text-slate-600">Menyiapkan kartu…</div>
+            <div className="rounded-[28px] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 h-[22rem] sm:h-[24rem] md:h-[28rem] flex items-center justify-center text-center px-6 shadow-sm">
+              <div className="text-sm text-slate-600 dark:text-slate-400">Menyiapkan kartu…</div>
             </div>
           ) : current ? (
             <div
@@ -112,29 +112,29 @@ export default function FlashcardsInline({ initialCtx }: { initialCtx?: ReaderCt
               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setShowBack(v => !v); } }}
             >
               {/* Front */}
-              <div className="absolute inset-0 rounded-[28px] border border-slate-200 bg-gradient-to-br from-blue-50 via-white to-blue-100 flex items-center justify-center text-center px-6 shadow-sm [backface-visibility:hidden]">
+              <div className="absolute inset-0 rounded-[28px] border border-slate-200 dark:border-slate-700 bg-gradient-to-br from-blue-50 via-white to-blue-100 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900 flex items-center justify-center text-center px-6 shadow-sm [backface-visibility:hidden]">
                 <div className="absolute bottom-4 left-4 z-10">
                   <button
                     onClick={(e) => { e.preventDefault(); e.stopPropagation(); randomize(); }}
-                    className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-600 text-white shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500/60"
+                    className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-600 dark:bg-blue-700 text-white shadow-sm hover:bg-blue-700 dark:hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500/60"
                     aria-label="Acak pertanyaan"
                   >
                     <Shuffle className="h-4 w-4" />
                   </button>
                 </div>
-                <div className="text-slate-900 whitespace-pre-wrap text-base sm:text-lg leading-relaxed">{current.front}</div>
+                <div className="text-slate-900 dark:text-white whitespace-pre-wrap text-base sm:text-lg leading-relaxed">{current.front}</div>
               </div>
               {/* Back */}
-              <div className="absolute inset-0 rounded-[28px] border border-slate-200 bg-gradient-to-br from-blue-50 via-white to-blue-100 flex items-center justify-center text-center px-6 shadow-sm [backface-visibility:hidden] [transform:rotateY(180deg)]">
+              <div className="absolute inset-0 rounded-[28px] border border-slate-200 dark:border-slate-700 bg-gradient-to-br from-blue-50 via-white to-blue-100 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900 flex items-center justify-center text-center px-6 shadow-sm [backface-visibility:hidden] [transform:rotateY(180deg)]">
                 <div className="absolute top-4 right-4">
-                  <span className="inline-flex items-center rounded-full bg-blue-600/10 text-blue-700 text-[11px] font-semibold px-3 py-1 uppercase tracking-wide">Jawaban</span>
+                  <span className="inline-flex items-center rounded-full bg-blue-600/10 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 text-[11px] font-semibold px-3 py-1 uppercase tracking-wide">Jawaban</span>
                 </div>
-                <div className="text-slate-900 whitespace-pre-wrap text-base sm:text-lg leading-relaxed">{current.back}</div>
+                <div className="text-slate-900 dark:text-white whitespace-pre-wrap text-base sm:text-lg leading-relaxed">{current.back}</div>
               </div>
             </div>
           ) : (
-            <div className="rounded-[28px] border border-slate-200 bg-white h-[22rem] sm:h-[24rem] md:h-[28rem] flex items-center justify-center text-center px-6 shadow-sm">
-              <div className="text-sm text-slate-600">Belum ada kartu untuk materi ini.</div>
+            <div className="rounded-[28px] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 h-[22rem] sm:h-[24rem] md:h-[28rem] flex items-center justify-center text-center px-6 shadow-sm">
+              <div className="text-sm text-slate-600 dark:text-slate-400">Belum ada kartu untuk materi ini.</div>
             </div>
           )}
         </div>
@@ -143,15 +143,15 @@ export default function FlashcardsInline({ initialCtx }: { initialCtx?: ReaderCt
         <div className="mt-8 flex items-center justify-center gap-6">
           <button
             onClick={prev}
-            className="flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-400/60"
+            className="flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 shadow-sm hover:bg-slate-50 dark:hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-400/60"
             aria-label="Kartu sebelumnya"
           >
             <ChevronLeft className="h-5 w-5" />
           </button>
-          <div className="text-sm font-semibold text-slate-600">{index + 1}/{cards.length}</div>
+          <div className="text-sm font-semibold text-slate-600 dark:text-slate-300">{index + 1}/{cards.length}</div>
           <button
             onClick={next}
-            className="flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-400/60"
+            className="flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 shadow-sm hover:bg-slate-50 dark:hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-400/60"
             aria-label="Kartu berikutnya"
           >
             <ChevronRight className="h-5 w-5" />

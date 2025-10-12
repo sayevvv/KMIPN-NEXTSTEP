@@ -95,6 +95,11 @@ export default function QuizClient({ roadmapId, milestoneIndex, topic: _topic, n
     try {
       localStorage.removeItem(storageKey);
     } catch {}
+    
+    // Scroll to top of page smoothly
+    setTimeout(() => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }, 100);
   }, [storageKey]);
 
   const loadQuiz = React.useCallback(async ({ force = false }: { force?: boolean } = {}) => {
@@ -235,6 +240,11 @@ export default function QuizClient({ roadmapId, milestoneIndex, topic: _topic, n
       setAnalysisText(buildAnalysisMCQ(questions, answers, null, sc));
     } catch {}
 
+    // Scroll to top of page smoothly
+    setTimeout(() => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }, 100);
+
     // Save answers and score (no pass gating)
     try {
       const resp = await fetch(`/api/roadmaps/${roadmapId}/quiz`, {
@@ -266,13 +276,13 @@ export default function QuizClient({ roadmapId, milestoneIndex, topic: _topic, n
     }
   };
 
-  if (loading) return <div className="text-slate-500">Membuat kuis…</div>;
+  if (loading) return <div className="text-slate-500 dark:text-slate-400">Membuat kuis…</div>;
   if (error) {
     return (
-      <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-red-700">
+      <div className="rounded-lg border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/30 p-4 text-red-700 dark:text-red-400">
         <p className="font-semibold">{error}</p>
         <p className="mt-1 text-sm">Klik generate ulang untuk mencoba membuat kuis baru.</p>
-        <button onClick={handleRegenerate} className="mt-4 inline-flex items-center rounded-md bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700" disabled={loading}>
+        <button onClick={handleRegenerate} className="mt-4 inline-flex items-center rounded-md bg-red-600 dark:bg-red-700 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 dark:hover:bg-red-600" disabled={loading}>
           Generate Ulang
         </button>
       </div>
@@ -280,10 +290,10 @@ export default function QuizClient({ roadmapId, milestoneIndex, topic: _topic, n
   }
   if (!questions.length) {
     return (
-      <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-slate-700">
+      <div className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 p-4 text-slate-700 dark:text-slate-300">
         <p className="font-medium">Kuis belum tersedia untuk milestone ini.</p>
         <p className="mt-1 text-sm">Coba generate ulang jika materi sudah lengkap.</p>
-        <button onClick={handleRegenerate} className="mt-4 inline-flex items-center rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700" disabled={loading}>
+        <button onClick={handleRegenerate} className="mt-4 inline-flex items-center rounded-md bg-blue-600 dark:bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 dark:hover:bg-blue-600" disabled={loading}>
           Generate Ulang
         </button>
       </div>
@@ -322,7 +332,7 @@ export default function QuizClient({ roadmapId, milestoneIndex, topic: _topic, n
       </Transition.Root>
 
       {toast && (
-        <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-700">
+        <div className="mb-4 rounded-lg border border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/30 px-3 py-2 text-sm text-amber-700 dark:text-amber-400">
           {toast}
         </div>
       )}
@@ -352,15 +362,15 @@ export default function QuizClient({ roadmapId, milestoneIndex, topic: _topic, n
 
       <ol className="space-y-6">
         {questions.map((q, i) => (
-          <li key={i} className="border border-slate-200 rounded-lg p-4">
-            <div className="font-medium text-slate-800">
+          <li key={i} className="border border-slate-200 dark:border-slate-700 rounded-lg p-4 bg-white dark:bg-[#0b0b0b]">
+            <div className="font-medium text-slate-800 dark:text-white">
               {i + 1}. {q.q}
             </div>
             <div className="mt-3 grid gap-2">
               {q.choices.map((c, ci) => (
                 <label
                   key={ci}
-                  className={`flex items-center gap-2 rounded-lg border p-2 ${locked || submitted ? "opacity-70 cursor-not-allowed" : "cursor-pointer"} ${answers[i] === ci ? "border-blue-500 bg-blue-50" : "border-slate-200 hover:border-slate-300"}`}
+                  className={`flex items-center gap-2 rounded-lg border p-2 ${locked || submitted ? "opacity-70 cursor-not-allowed" : "cursor-pointer"} ${answers[i] === ci ? "border-blue-500 dark:border-blue-600 bg-blue-50 dark:bg-blue-900/30" : "border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 bg-white dark:bg-slate-900"}`}
                 >
                   <input
                     type="radio"
@@ -370,14 +380,14 @@ export default function QuizClient({ roadmapId, milestoneIndex, topic: _topic, n
                     disabled={locked || submitted}
                     onChange={() => setAnswers((prev) => ({ ...prev, [i]: ci }))}
                   />
-                  <span>{stripChoicePrefix(c)}</span>
+                  <span className="dark:text-slate-200">{stripChoicePrefix(c)}</span>
                 </label>
               ))}
             </div>
             {submitted && (
               (() => {
                 const isCorrect = answers[i] === q.answer;
-                const scheme = isCorrect ? "bg-green-50 text-green-800 border-green-200" : "bg-red-50 text-red-800 border-red-200";
+                const scheme = isCorrect ? "bg-green-50 dark:bg-green-950/30 text-green-800 dark:text-green-400 border-green-200 dark:border-green-900" : "bg-red-50 dark:bg-red-950/30 text-red-800 dark:text-red-400 border-red-200 dark:border-red-900";
                 const correctChoice = stripChoicePrefix(q.choices[q.answer] ?? "");
                 return (
                   <div className={`mt-3 rounded-md border p-3 text-sm ${scheme}`}>
@@ -407,23 +417,23 @@ export default function QuizClient({ roadmapId, milestoneIndex, topic: _topic, n
                 }
               }}
               disabled={submitting || !allAnswered}
-              className="rounded-lg bg-blue-600 text-white px-4 py-2 text-sm font-semibold hover:bg-blue-700 disabled:opacity-60"
+              className="rounded-lg bg-blue-600 dark:bg-blue-700 text-white px-4 py-2 text-sm font-semibold hover:bg-blue-700 dark:hover:bg-blue-600 disabled:opacity-60"
             >
               Selesai
             </button>
           )}
           {submitted && (
-            <button onClick={resetAll} className="rounded-lg bg-slate-200 text-slate-800 px-4 py-2 text-sm font-semibold hover:bg-slate-300">
+            <button onClick={resetAll} className="rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-white px-4 py-2 text-sm font-semibold hover:bg-slate-300 dark:hover:bg-slate-600">
               Coba Lagi
             </button>
           )}
-          {submitted && score !== null && <div className={`text-sm font-semibold ${score >= 60 ? "text-green-600" : "text-slate-700"}`}>Skor: {score}%</div>}
-          {!submitted && lastSavedScore !== null && <div className="text-sm font-semibold text-slate-700">Skor Terakhir: {lastSavedScore}%</div>}
-          {!submitted && !allAnswered && questions.length > 0 && <div className="text-xs font-medium text-amber-600">Jawab semua pertanyaan untuk melanjutkan.</div>}
+          {submitted && score !== null && <div className={`text-sm font-semibold ${score >= 60 ? "text-green-600 dark:text-green-400" : "text-slate-700 dark:text-slate-300"}`}>Skor: {score}%</div>}
+          {!submitted && lastSavedScore !== null && <div className="text-sm font-semibold text-slate-700 dark:text-slate-300">Skor Terakhir: {lastSavedScore}%</div>}
+          {!submitted && !allAnswered && questions.length > 0 && <div className="text-xs font-medium text-amber-600 dark:text-amber-400">Jawab semua pertanyaan untuk melanjutkan.</div>}
         </div>
         <div className="shrink-0">
           {nextHref && (
-            <a href={nextHref} className="group inline-flex items-center gap-2 rounded-lg bg-green-600 text-white px-4 py-2 text-sm font-semibold hover:bg-green-700">
+            <a href={nextHref} className="group inline-flex items-center gap-2 rounded-lg bg-green-600 dark:bg-green-700 text-white px-4 py-2 text-sm font-semibold hover:bg-green-700 dark:hover:bg-green-600">
               <span>Ke Materi {nextTopic ? nextTopic : "Berikutnya"}</span>
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
             </a>

@@ -46,7 +46,7 @@ export default function RootLayout({
   <link rel="preload" as="image" href="/assets/login.webp" type="image/webp" />
         <script
           dangerouslySetInnerHTML={{
-            __html: `(() => { try { const saved = localStorage.getItem('theme'); const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches; const enableDark = saved ? saved === 'dark' : prefersDark; const el = document.documentElement; if (enableDark) el.classList.add('dark'); else el.classList.remove('dark'); } catch {} })();`,
+            __html: `(() => { try { document.documentElement.classList.remove('dark'); localStorage.setItem('theme', 'light'); } catch {} })();`,
           }}
         />
   {/* Cache-bust the favicon links as well */}

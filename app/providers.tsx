@@ -7,11 +7,11 @@ import ToastProvider from "@/components/ui/ToastProvider";
 
 export function Providers({ children }: { children: React.ReactNode }) {
   useEffect(() => {
+    // Force light mode only
     try {
-      const saved = localStorage.getItem("theme");
-      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-      const enableDark = saved === 'dark' || (saved !== 'light' && prefersDark); // treat null or 'system' same as system
-      document.documentElement.classList.toggle('dark', enableDark);
+      document.documentElement.classList.remove('dark');
+      document.documentElement.style.colorScheme = 'light';
+      localStorage.setItem("theme", "light");
     } catch {}
   }, []);
 

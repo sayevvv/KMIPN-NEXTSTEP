@@ -23,7 +23,7 @@ export default function InProgressScroller({ items }: { items: InProgressItem[] 
 
   return (
     <div className="mt-2">
-      <h3 className="text-sm font-semibold text-slate-900">Sedang Dipelajari</h3>
+      <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Sedang Dipelajari</h3>
       {/* Mobile: keep horizontal scroller with all items */}
       <div className="md:hidden overflow-x-auto overscroll-x-contain no-scrollbar">
         <div className="mt-3 flex gap-3 snap-x snap-mandatory pb-2">
@@ -82,7 +82,7 @@ function DesktopScroller({ items }: { items: InProgressItem[] }) {
         aria-label="Scroll ke kiri"
         onClick={() => scrollBy(-step)}
         disabled={!canLeft}
-        className={`absolute left-0 top-1/2 -translate-y-1/2 z-10 hidden xl:flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm transition-opacity ${
+        className={`absolute left-0 top-1/2 -translate-y-1/2 z-10 hidden xl:flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 shadow-sm transition-opacity ${
           canLeft ? "opacity-100" : "opacity-0 pointer-events-none"
         }`}
       >
@@ -95,7 +95,7 @@ function DesktopScroller({ items }: { items: InProgressItem[] }) {
         aria-label="Scroll ke kanan"
         onClick={() => scrollBy(step)}
         disabled={!canRight}
-        className={`absolute right-0 top-1/2 -translate-y-1/2 z-10 hidden xl:flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm transition-opacity ${
+        className={`absolute right-0 top-1/2 -translate-y-1/2 z-10 hidden xl:flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 shadow-sm transition-opacity ${
           canRight ? "opacity-100" : "opacity-0 pointer-events-none"
         }`}
       >
@@ -111,7 +111,7 @@ function DesktopScroller({ items }: { items: InProgressItem[] }) {
             <div className="shrink-0 snap-end flex items-center">
               <Link
                 href="/dashboard/browse"
-                className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
                 aria-label="Jelajahi roadmap"
               >
                 Jelajahi
@@ -131,10 +131,10 @@ function CardWithProgress({ item, className = "" }: { item: InProgressItem; clas
     <div className={className}>
       <div>
         <RoadmapCard item={item as any} hideInlineTopics own compact forcePrivateLink bottomMetaAlign hideRatings={!item.published} />
-        <div className="mt-2 h-1.5 w-full rounded-full bg-slate-200 overflow-hidden">
+        <div className="mt-2 h-1.5 w-full rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
           <div className="h-full bg-blue-600" style={{ width: `${pct}%` }} />
         </div>
-        <div className="mt-1 text-[11px] text-slate-500">{pct}% selesai</div>
+        <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">{pct}% selesai</div>
       </div>
     </div>
   );

@@ -335,8 +335,8 @@ export default function RoadmapTracker({ roadmapId }: { roadmapId: string }) {
             <ArrowLeft className="h-5 w-5" />
           </button>
           <div className="min-w-0">
-            <div className="text-[11px] uppercase tracking-wider text-slate-500 hidden sm:block">Rencana Belajar</div>
-            <h1 className="text-lg sm:text-xl md:text-2xl font-bold text-slate-900 truncate flex items-center gap-2">{roadmap.title}
+            <div className="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 hidden sm:block">Rencana Belajar</div>
+            <h1 className="text-lg sm:text-xl md:text-2xl font-bold text-slate-900 dark:text-white truncate flex items-center gap-2">{roadmap.title}
               {(() => {
                 try {
                   const mats: any[][] = Array.isArray((roadmap as any)?.content?.materialsByMilestone) ? (roadmap as any).content.materialsByMilestone : [];
@@ -345,14 +345,14 @@ export default function RoadmapTracker({ roadmapId }: { roadmapId: string }) {
                   const serverGenActive = !!genMeta.inProgress && (genMeta.milestone === 0 || typeof genMeta.milestone === 'undefined');
                   if (!firstReady && (firstMilestoneGenerating || serverGenActive)) {
                     return (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 text-blue-700 px-2 py-0.5 text-[11px] font-medium">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 px-2 py-0.5 text-[11px] font-medium">
                         <svg className="h-3.5 w-3.5 animate-spin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" className="opacity-25" /><path fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" className="opacity-75" /></svg>
                         Menyiapkan…
                       </span>
                     );
                   }
                   if (firstReady) {
-                    return <span className="inline-flex items-center gap-1 rounded-full bg-green-100 text-green-700 px-2 py-0.5 text-[11px] font-medium">✓ Materi pertama siap</span>;
+                    return <span className="inline-flex items-center gap-1 rounded-full bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300 px-2 py-0.5 text-[11px] font-medium">✓ Materi pertama siap</span>;
                   }
                 } catch {}
                 return null;
@@ -361,12 +361,12 @@ export default function RoadmapTracker({ roadmapId }: { roadmapId: string }) {
             {Boolean((roadmap as any).sourceId) && (
               <div className="mt-1 flex items-center gap-2">
                 {(roadmap as any).source?.user?.name ? (
-                  <span className="inline-flex items-center rounded-md bg-slate-100 text-slate-700 px-2 py-0.5 text-[11px]" title={`Sumber: ${(roadmap as any).source?.user?.name}`}>
+                  <span className="inline-flex items-center rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 px-2 py-0.5 text-[11px]" title={`Sumber: ${(roadmap as any).source?.user?.name}`}>
                     oleh {(roadmap as any).source?.user?.name}
                   </span>
                 ) : null}
                 {((roadmap as any).source?.published === false) && (
-                  <span className="inline-flex items-center rounded-md bg-amber-50 text-amber-800 px-2 py-0.5 text-[11px] font-medium" title="Sumber tidak lagi publik">
+                  <span className="inline-flex items-center rounded-md bg-amber-50 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300 px-2 py-0.5 text-[11px] font-medium" title="Sumber tidak lagi publik">
                     Sumber tidak lagi publik
                   </span>
                 )}

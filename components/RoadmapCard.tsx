@@ -59,10 +59,10 @@ export default function RoadmapCard({
     containerPad = compact ? 'pb-12' : 'pb-16';
   }
   return (
-    <Link href={href} className={`relative block h-full rounded-2xl border border-slate-200 hover:border-blue-300 transition-colors bg-white dark:bg-[#0b0b0b] p-4 ${containerPad}`}>
+    <Link href={href} className={`relative block h-full rounded-2xl border border-slate-200 hover:border-blue-300 transition-colors bg-white dark:bg-[#0b0b0b] dark:border-slate-800 p-4 ${containerPad}`}>
       <div className="flex items-start justify-between min-h-[54px]">
         <div className="min-w-0">
-          <h3 className="text-[15px] sm:text-base font-semibold text-slate-900 truncate">{item.title}</h3>
+          <h3 className="text-[15px] sm:text-base font-semibold text-slate-900 dark:text-white truncate">{item.title}</h3>
           <div className="h-6">
             {own ? (
               <div className="mt-1 inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[12px] text-slate-700 dark:bg-white/5 dark:border-white/10 dark:text-slate-200">
@@ -87,7 +87,7 @@ export default function RoadmapCard({
               {item.topics.slice(0, 3).map((t) => (
                 <span
                   key={`${item.id}:${t.slug}`}
-                  className={`px-2 py-0.5 text-[11px] rounded-full border ${t.isPrimary ? 'bg-blue-50 border-blue-300 text-blue-700' : 'bg-slate-50 border-slate-200 text-slate-600'}`}
+                  className={`px-2 py-0.5 text-[11px] rounded-full border ${t.isPrimary ? 'bg-blue-50 border-blue-300 text-blue-700 dark:bg-blue-900/30 dark:border-blue-700 dark:text-blue-300' : 'bg-slate-50 border-slate-200 text-slate-600 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300'}`}
                   title={t.isPrimary ? 'Topik Utama' : 'Topik'}
                 >
                   {t.name}
@@ -98,13 +98,13 @@ export default function RoadmapCard({
         </div>
         <div className="min-h-[20px] ml-3">
           {item.verified ? (
-            <span className="inline-flex items-center rounded-full bg-emerald-50 text-emerald-700 text-[11px] px-2 py-0.5 border border-emerald-200">Dev’s Choice</span>
+            <span className="inline-flex items-center rounded-full bg-emerald-50 text-emerald-700 text-[11px] px-2 py-0.5 border border-emerald-200 dark:bg-emerald-900/30 dark:border-emerald-700 dark:text-emerald-300">Dev's Choice</span>
           ) : null}
         </div>
       </div>
       {/* Middle meta row (weeks + ratings) unless we align at bottom */}
       {!bottomMetaAlign && (
-  <div className={`mt-3 flex items-center gap-4 text-sm text-slate-600 min-h-[20px]`}>
+  <div className={`mt-3 flex items-center gap-4 text-sm text-slate-600 dark:text-slate-300 min-h-[20px]`}>
           {weeks !== null ? (
             <span className="inline-flex items-center gap-1">
               <CalendarIcon className="h-4 w-4" />
@@ -114,7 +114,7 @@ export default function RoadmapCard({
           {!hideRatings && (
             <span className="inline-flex items-center gap-1">
               <span className="text-yellow-500" aria-hidden>★</span>
-              {displayStars}{item.ratingsCount ? <span className="text-slate-400">&nbsp;({item.ratingsCount})</span> : null}
+              {displayStars}{item.ratingsCount ? <span className="text-slate-400 dark:text-slate-500">&nbsp;({item.ratingsCount})</span> : null}
             </span>
           )}
         </div>
@@ -122,13 +122,13 @@ export default function RoadmapCard({
 
       {/* Bottom meta bar: align ratings (left) and primary topic chip (right) */}
       {bottomMetaAlign && (
-        <div className="absolute inset-x-4 bottom-3 flex items-center justify-between text-sm text-slate-600 pointer-events-none">
+        <div className="absolute inset-x-4 bottom-3 flex items-center justify-between text-sm text-slate-600 dark:text-slate-300 pointer-events-none">
           {/* left: ratings (or placeholder to keep alignment) */}
           <div className={`min-h-[20px] ${compact ? '' : ''}`}>
             {!hideRatings ? (
               <span className="inline-flex items-center gap-1">
                 <span className="text-yellow-500" aria-hidden>★</span>
-                {displayStars}{item.ratingsCount ? <span className="text-slate-400">&nbsp;({item.ratingsCount})</span> : null}
+                {displayStars}{item.ratingsCount ? <span className="text-slate-400 dark:text-slate-500">&nbsp;({item.ratingsCount})</span> : null}
               </span>
             ) : (
               <span className="inline-block" style={{ width: 0, height: 20 }} />
@@ -137,7 +137,7 @@ export default function RoadmapCard({
           {/* right: primary topic chip */}
           {showChip ? (
             <span
-              className={`px-2 py-0.5 text-[11px] rounded-full border ${primaryTopic?.isPrimary ? 'bg-blue-50/90 border-blue-300 text-blue-700' : 'bg-slate-50/90 border-slate-200 text-slate-600'}`}
+              className={`px-2 py-0.5 text-[11px] rounded-full border ${primaryTopic?.isPrimary ? 'bg-blue-50/90 border-blue-300 text-blue-700 dark:bg-blue-900/30 dark:border-blue-700 dark:text-blue-300' : 'bg-slate-50/90 border-slate-200 text-slate-600 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300'}`}
               title={primaryTopic?.isPrimary ? 'Topik Utama' : 'Topik'}
             >
               {primaryTopic?.name}

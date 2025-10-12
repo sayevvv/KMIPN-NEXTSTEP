@@ -33,9 +33,9 @@ const AI_THINKING = [
 const AssistantBubble = ({ content, mascotSrc }: { content: string; mascotSrc: string }) => (
   <div className="flex w-full justify-start">
     <div className="mr-2 mt-0.5 flex-shrink-0">
-  <Image src={mascotSrc} alt="Owi" width={24} height={24} className="w-6 h-6 rounded-full ring-1 ring-slate-300 object-cover" />
+  <Image src={mascotSrc} alt="Owi" width={24} height={24} className="w-6 h-6 rounded-full ring-1 ring-slate-300 dark:ring-slate-600 object-cover" />
     </div>
-    <div className="max-w-[80%] rounded-2xl rounded-bl-md bg-[#dbeafe] dark:bg-[#dbeafe] text-slate-900 px-4 py-3 text-sm whitespace-pre-wrap shadow-sm border border-[#bfdbfe]">
+    <div className="max-w-[80%] rounded-2xl rounded-bl-md bg-[#dbeafe] dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-4 py-3 text-sm whitespace-pre-wrap shadow-sm border border-[#bfdbfe] dark:border-slate-700">
       {content}
     </div>
   </div>
@@ -43,7 +43,7 @@ const AssistantBubble = ({ content, mascotSrc }: { content: string; mascotSrc: s
 
 const UserBubble = ({ content }: { content: string }) => (
   <div className="flex w-full justify-end">
-    <div className="max-w-[80%] rounded-2xl rounded-br-md bg-[#bfdbfe] dark:bg-[#bfdbfe] text-slate-900 px-4 py-3 text-sm whitespace-pre-wrap shadow-sm border border-[#93c5fd]">
+    <div className="max-w-[80%] rounded-2xl rounded-br-md bg-[#bfdbfe] dark:bg-blue-900/30 text-slate-900 dark:text-slate-100 px-4 py-3 text-sm whitespace-pre-wrap shadow-sm border border-[#93c5fd] dark:border-blue-800">
       {content}
     </div>
   </div>
@@ -99,11 +99,11 @@ export function OwiChat({ messages, input, onInputChange, onSend, disabled, maxL
         )}
         {loading && (
           <div className="flex justify-start">
-            <div className="bg-[#dbeafe] dark:bg-[#dbeafe] text-slate-900 rounded-2xl rounded-bl-md px-4 py-3 text-sm shadow-sm border border-[#bfdbfe] flex flex-col gap-2">
+            <div className="bg-[#dbeafe] dark:bg-slate-800 text-slate-900 dark:text-slate-100 rounded-2xl rounded-bl-md px-4 py-3 text-sm shadow-sm border border-[#bfdbfe] dark:border-slate-700 flex flex-col gap-2">
               <span className="inline-flex gap-1">
-                <span className="size-1.5 rounded-full bg-slate-500/80 animate-pulse" />
-                <span className="size-1.5 rounded-full bg-slate-500/80 animate-pulse [animation-delay:120ms]" />
-                <span className="size-1.5 rounded-full bg-slate-500/80 animate-pulse [animation-delay:240ms]" />
+                <span className="size-1.5 rounded-full bg-slate-500/80 dark:bg-slate-400/80 animate-pulse" />
+                <span className="size-1.5 rounded-full bg-slate-500/80 dark:bg-slate-400/80 animate-pulse [animation-delay:120ms]" />
+                <span className="size-1.5 rounded-full bg-slate-500/80 dark:bg-slate-400/80 animate-pulse [animation-delay:240ms]" />
               </span>
               <span className="ai-thought-text text-[11px] font-medium text-transparent bg-clip-text">
                 {AI_THINKING[thoughtIndex] ?? AI_THINKING[0]}
@@ -120,9 +120,9 @@ export function OwiChat({ messages, input, onInputChange, onSend, disabled, maxL
           placeholder="Tulis instruksi edit…"
           disabled={loading || disabled}
           maxLength={maxLength + 1}
-          className={cn('flex-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-60', input.length > maxLength && 'outline outline-red-400')}
+          className={cn('flex-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 dark:text-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-60', input.length > maxLength && 'outline outline-red-400')}
         />
-        <button type="submit" disabled={loading || disabled || !input.trim()} className="relative rounded-lg bg-blue-600 text-white p-2 sm:p-2.5 flex items-center justify-center disabled:bg-slate-400 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-blue-500" aria-label={loading ? 'Mengirim...' : 'Kirim pesan'}>
+        <button type="submit" disabled={loading || disabled || !input.trim()} className="relative rounded-lg bg-blue-600 dark:bg-blue-700 text-white p-2 sm:p-2.5 flex items-center justify-center disabled:bg-slate-400 dark:disabled:bg-slate-700 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-blue-500" aria-label={loading ? 'Mengirim...' : 'Kirim pesan'}>
           {loading ? (
             <span className="h-4 w-4 rounded-full border-2 border-white/60 border-t-transparent animate-spin" aria-hidden />
           ) : (
@@ -131,7 +131,7 @@ export function OwiChat({ messages, input, onInputChange, onSend, disabled, maxL
         </button>
       </form>
       <div className="pt-1 pb-2 flex justify-end pr-1">
-        <span className="text-[10px] text-slate-400 select-none">{input.length}/{maxLength}</span>
+        <span className="text-[10px] text-slate-400 dark:text-slate-500 select-none">{input.length}/{maxLength}</span>
       </div>
       <style jsx>{`
         @keyframes ai-thought-shimmer {

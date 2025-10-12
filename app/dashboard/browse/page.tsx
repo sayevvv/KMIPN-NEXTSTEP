@@ -123,8 +123,8 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
 
   const isLoggedIn = !!s?.user?.id;
   return (
-    <div className="h-full overflow-y-auto bg-white dark:bg-slate-900">
-      <header className="p-6 sm:p-8 border-b border-slate-200 dark:border-slate-800 sticky top-0 bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm z-10" role="banner" aria-labelledby="browse-heading">
+    <div className="h-full overflow-y-auto bg-white dark:bg-black">
+      <header className="p-6 sm:p-8 border-b border-slate-200 dark:border-slate-800 sticky top-0 bg-white/80 dark:bg-black/80 backdrop-blur-sm z-10" role="banner" aria-labelledby="browse-heading">
         <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
           <div>
             <h1 id="browse-heading" className="text-xl sm:text-2xl md:text-3xl font-bold text-slate-900 dark:text-slate-100">Jelajahi Roadmap</h1>

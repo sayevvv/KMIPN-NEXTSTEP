@@ -86,8 +86,8 @@ export default async function DashboardHomePage() {
 
     {/* Right column */}
   <aside className="sticky top-6 self-start">
-          <div className="rounded-2xl border border-slate-200 p-5">
-            <h3 className="text-sm font-semibold text-slate-900">Recommended Topics</h3>
+          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 p-5 dark:bg-[#0b0b0b]">
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Recommended Topics</h3>
             <div className="mt-3 flex flex-wrap gap-2">
               {/* Recommended topics */}
               <RecommendedTopics promise={Promise.resolve(topicsInitial)} />

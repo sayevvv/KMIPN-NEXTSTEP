@@ -6,7 +6,7 @@ import { useSession, signOut } from "next-auth/react";
 import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useState } from "react";
-import { Pencil, Settings as SettingsIcon, Moon, Sun, BookOpen, CheckCircle2, Compass, Clock, Shield, User as UserIcon, X, Save } from "lucide-react";
+import { Pencil, Settings as SettingsIcon, BookOpen, CheckCircle2, Compass, Clock, Shield, User as UserIcon, X, Save } from "lucide-react";
 
 function StatCard({ icon: Icon, label, value, hint }: { icon: any; label: string; value: string | number; hint?: string }) {
   return (
@@ -61,7 +61,6 @@ export default function ProfilePage() {
   const [urlInput, setUrlInput] = useState("");
   const [fileName, setFileName] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [isDark, setIsDark] = useState<boolean>(false);
 
   // Stats & activity state (placed before conditional returns)
   const [stats, setStats] = useState<{ created: number; published: number; inProgress: number; minutesLearned: number } | null>({ created: 0, published: 0, inProgress: 0, minutesLearned: 0 });
@@ -85,18 +84,7 @@ export default function ProfilePage() {
       .then(r => (r.ok ? r.json() : null))
       .then(data => { if (data && data.hasOAuth) setIsOAuth(true); })
       .catch(() => {});
-    try {
-      const el = document.documentElement;
-      setIsDark(el.classList.contains('dark'));
-    } catch {/* noop */}
   }, []);
-
-  const toggleTheme = () => {
-    const next = !isDark;
-    setIsDark(next);
-    document.documentElement.classList.toggle('dark', next);
-    try { localStorage.setItem('theme', next ? 'dark' : 'light'); } catch {}
-  };
 
   // Fetch stats
   useEffect(() => {
@@ -170,12 +158,9 @@ export default function ProfilePage() {
           <div className="mt-4 lg:hidden -mx-4 sm:-mx-6">
             <div className="w-full px-4 sm:px-6">
               <div className="flex flex-wrap items-center gap-2">
-                <Link href="/dashboard/settings" className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50">
+                <Link href="/dashboard/settings" className="inline-flex items-center gap-2 rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800">
                   <SettingsIcon className="h-4 w-4" /> Settings
                 </Link>
-                <button onClick={() => toggleTheme()} className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50">
-                  {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />} {isDark ? 'Light' : 'Dark'}
-                </button>
                 <button onClick={() => signOut({ callbackUrl: '/' })} className="inline-flex items-center gap-2 rounded-lg bg-red-600 px-3 py-2 text-sm text-white font-semibold hover:bg-red-700">Keluar</button>
               </div>
             </div>
@@ -219,12 +204,9 @@ export default function ProfilePage() {
             )}
           </div>
           <div className="ml-auto hidden lg:flex items-center gap-2">
-            <Link href="/dashboard/settings" className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50">
+            <Link href="/dashboard/settings" className="inline-flex items-center gap-2 rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800">
               <SettingsIcon className="h-4 w-4" /> Settings
             </Link>
-            <button onClick={() => toggleTheme()} className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50">
-              {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />} {isDark ? 'Light' : 'Dark'}
-            </button>
             <button onClick={() => signOut({ callbackUrl: '/' })} className="rounded-lg bg-red-600 px-4 py-2 text-white font-semibold hover:bg-red-700">Keluar</button>
           </div>
         </section>

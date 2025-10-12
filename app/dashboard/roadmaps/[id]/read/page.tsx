@@ -125,7 +125,7 @@ export default async function ReadMaterialPage(props: any) {
   // Removed quizPassed and prefetch image logic (not used downstream after simplification).
 
   return (
-    <div className="relative flex h-full min-h-0 flex-col bg-white">
+    <div className="relative flex h-full min-h-0 flex-col bg-white dark:bg-black">
       <div className="flex flex-1 min-h-0 flex-col xl:flex-row">
         <ReaderRightTOC
           header={{
@@ -169,13 +169,13 @@ export default async function ReadMaterialPage(props: any) {
                           roadmapId={roadmap.id}
                           m={m}
                           s={s}
-                          className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-slate-900"
+                          className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
                         >
                           ← Sebelumnya
                         </NextMaterialLink>
                       )}
                     </div>
-                    <div className="flex-1 text-center text-xs text-slate-500">
+                    <div className="flex-1 text-center text-xs text-slate-500 dark:text-slate-400">
                       {atLastSubInMilestone ? `Akhir tahap ${m + 1}` : `Bagian ${s + 1} dari ${totalSubs}`}
                     </div>
                     <div>
@@ -185,7 +185,7 @@ export default async function ReadMaterialPage(props: any) {
                           roadmapId={roadmap.id}
                           m={m}
                           s={s}
-                          className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-slate-900"
+                          className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
                         >
                           {atLastSubInMilestone ? 'Mulai Kuis →' : 'Selanjutnya →'}
                         </NextMaterialLink>

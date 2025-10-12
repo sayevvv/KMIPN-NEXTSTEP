@@ -9,13 +9,7 @@ import { ArrowLeft, Trash2, X } from "lucide-react"; // removed unused Shield
 
 export default function SettingsPage() {
   const { status, data: session } = useSession();
-  const [isDark, setIsDark] = useState(false); // track theme state only
-  const [themePref, setThemePref] = useState<'light' | 'dark' | 'system'>('light');
-  // Notifications & locale removed per new requirements
-  const [loadingPrefs, setLoadingPrefs] = useState(true);
-  const [savingPrefs, setSavingPrefs] = useState(false);
-  const [autoSavePending, setAutoSavePending] = useState(false);
-  const [prefsError, setPrefsError] = useState<string | null>(null);
+  // Dark mode disabled - always light mode
 
   // Removed sessions management state per updated requirements
 
@@ -24,80 +18,6 @@ export default function SettingsPage() {
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deleteSuccess, setDeleteSuccess] = useState(false);
-
-  useEffect(() => {
-    const el = document.documentElement;
-    const dark = el.classList.contains('dark');
-    setIsDark(dark);
-    let media: MediaQueryList | null = null;
-    try {
-      const stored = localStorage.getItem('theme');
-      if (stored === 'dark' || stored === 'light') setThemePref(stored);
-      else setThemePref('system');
-      if (stored === 'system' || !stored) {
-        media = window.matchMedia('(prefers-color-scheme: dark)');
-        const listener = (e: MediaQueryListEvent) => { if (themePref === 'system') applyTheme(e.matches ? 'dark' : 'light'); };
-        media.addEventListener('change', listener);
-      }
-    } catch {}
-    return () => { media?.removeEventListener('change', () => {}); };
-  }, []);
-
-  const applyTheme = (mode: 'light' | 'dark') => {
-    const el = document.documentElement;
-    el.classList.toggle('dark', mode === 'dark');
-    try { localStorage.setItem('theme', mode); } catch {}
-    setIsDark(mode === 'dark');
-  };
-
-  const handleThemePref = (pref: 'light' | 'dark' | 'system') => {
-    setThemePref(pref);
-    if (pref === 'system') {
-      const m = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      applyTheme(m ? 'dark' : 'light');
-    } else {
-      applyTheme(pref);
-    }
-  };
-
-  // Load preferences
-  useEffect(() => {
-    if (!session) return;
-    let cancelled = false;
-    (async () => {
-      try {
-        setLoadingPrefs(true);
-        const res = await fetch('/api/user/preferences', { cache: 'no-store' });
-        if (!res.ok) throw new Error('' + res.status);
-        const data = await res.json();
-        if (cancelled) return;
-        const prefs = data.preferences || {};
-        if (prefs.themeMode) setThemePref(prefs.themeMode);
-        // Ignore notifications & locale (feature removed)
-      } catch (e) {
-        if (!cancelled) setPrefsError('Gagal memuat preferensi');
-      } finally { if (!cancelled) setLoadingPrefs(false); }
-    })();
-    return () => { cancelled = true; };
-  }, [session]);
-
-  const persistPreferences = async () => {
-    setSavingPrefs(true); setPrefsError(null); setAutoSavePending(false);
-    try {
-  const body = { themeMode: themePref };
-      const res = await fetch('/api/user/preferences', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-      if (!res.ok) throw new Error('Fail');
-    } catch (e) { setPrefsError('Gagal menyimpan'); } finally { setSavingPrefs(false); }
-  };
-
-  // Debounced autosave
-  useEffect(() => {
-    if (loadingPrefs) return; // avoid saving initial load
-    setAutoSavePending(true);
-    const t = setTimeout(() => { persistPreferences(); }, 600);
-    return () => clearTimeout(t);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [themePref]);
 
   // Removed sessions fetch & revoke logic
 
@@ -147,22 +67,7 @@ export default function SettingsPage() {
 
         {/* Account & Profile section removed as per updated requirements */}
 
-        {/* Preferences (simplified) */}
-        <section aria-labelledby="prefs-heading" className="mt-6 bg-white dark:bg-[#0f0f0f] border border-slate-200 dark:border-slate-800 rounded-2xl p-6">
-          <h2 id="prefs-heading" className="text-lg font-semibold text-slate-900 dark:text-white">Preferensi</h2>
-          {prefsError && <div className="mt-2 text-xs text-red-500">{prefsError}</div>}
-          <div className="mt-2 text-[11px] text-slate-500 dark:text-neutral-500">Perubahan tersimpan otomatis {savingPrefs ? '· Menyimpan…' : autoSavePending ? '· Menunggu…' : '· Tersimpan'}.</div>
-          <div className="mt-5">
-            <h3 className="text-sm font-semibold text-slate-800 dark:text-neutral-200">Tema</h3>
-            <p className="mt-1 text-xs text-slate-500 dark:text-neutral-500">Pilih mode tampilan.</p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {(['light','dark','system'] as const).map(opt => (
-                <button key={opt} type="button" onClick={() => handleThemePref(opt)} className={`px-3 py-1.5 rounded-md text-xs font-medium border ${themePref === opt ? 'bg-blue-600 text-white border-blue-600' : 'border-slate-300 dark:border-slate-700 text-slate-700 dark:text-neutral-300 hover:bg-slate-50 dark:hover:bg-[#1d1d1d]'}`}>{opt === 'light' ? 'Terang' : opt === 'dark' ? 'Gelap' : 'Sistem'}</button>
-              ))}
-            </div>
-          </div>
-          {/* Manual save buttons removed */}
-        </section>
+        {/* Preferences section removed - dark mode disabled */}
 
         {/* Notifications section removed */}
 

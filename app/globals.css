@@ -44,6 +44,65 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
+  /* Scrollbar styling for light mode */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 #f1f5f9;
+  }
+
+  *::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: #f1f5f9;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background-color: #cbd5e1;
+    border-radius: 4px;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: #94a3b8;
+  }
+
+  /* Scrollbar styling for dark mode */
+  .dark * {
+    scrollbar-width: thin;
+    scrollbar-color: #374151 #0a0a0a;
+  }
+
+  .dark *::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  .dark *::-webkit-scrollbar-track {
+    background: #0a0a0a !important;
+  }
+
+  .dark *::-webkit-scrollbar-thumb {
+    background-color: #374151 !important;
+    border-radius: 4px;
+  }
+
+  .dark *::-webkit-scrollbar-thumb:hover {
+    background-color: #4b5563 !important;
+  }
+
+  /* Scrollbar for body and html in dark mode */
+  .dark body::-webkit-scrollbar-track,
+  .dark html::-webkit-scrollbar-track {
+    background: #0a0a0a !important;
+  }
+
+  .dark body,
+  .dark html {
+    scrollbar-color: #374151 #0a0a0a;
+  }
+
   /* Terapkan font judul ke semua heading dengan Swiss typography principles */
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-space-grotesk), sans-serif;

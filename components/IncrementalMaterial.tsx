@@ -9,10 +9,10 @@ import { RotateCcw } from 'lucide-react';
 const FlashcardsInline = dynamic(() => import('@/components/FlashcardsInline'), {
   loading: () => (
     <div className="mt-10 space-y-3" aria-hidden>
-      <div className="h-4 w-32 bg-slate-200 rounded animate-pulse" />
-      <div className="h-3 w-full bg-slate-200 rounded animate-pulse" />
-      <div className="h-3 w-5/6 bg-slate-200 rounded animate-pulse" />
-      <div className="h-3 w-2/3 bg-slate-200 rounded animate-pulse" />
+      <div className="h-4 w-32 bg-slate-200 dark:bg-slate-700 rounded animate-pulse" />
+      <div className="h-3 w-full bg-slate-200 dark:bg-slate-700 rounded animate-pulse" />
+      <div className="h-3 w-5/6 bg-slate-200 dark:bg-slate-700 rounded animate-pulse" />
+      <div className="h-3 w-2/3 bg-slate-200 dark:bg-slate-700 rounded animate-pulse" />
     </div>
   )
 });
@@ -33,8 +33,8 @@ function createMarkdownComponents(paragraphClass: string, paragraphTag: 'p' | 's
   const Paragraph: any = paragraphTag === 'span' ? 'span' : 'p';
   return {
     p: ({ children }) => <Paragraph className={paragraphClass}>{children}</Paragraph>,
-    strong: ({ children }) => <strong className="font-semibold text-slate-900">{children}</strong>,
-    em: ({ children }) => <em className="italic text-slate-700">{children}</em>,
+    strong: ({ children }) => <strong className="font-semibold text-slate-900 dark:text-white">{children}</strong>,
+    em: ({ children }) => <em className="italic text-slate-700 dark:text-slate-300">{children}</em>,
     img: ({ className, ...props }) => {
       const merged = [
         'mt-4 rounded-lg w-full max-w-full object-contain pr-4 sm:pr-6 lg:pr-10',
@@ -46,34 +46,34 @@ function createMarkdownComponents(paragraphClass: string, paragraphTag: 'p' | 's
       const content = String(children).replace(/\n$/, '');
       if (inline) {
         return (
-          <code className="rounded bg-slate-100 px-1.5 py-0.5 text-sm font-mono text-slate-800" {...props}>
+          <code className="rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-sm font-mono text-slate-800 dark:text-slate-200" {...props}>
             {content}
           </code>
         );
       }
       const languageClass = className ? className : '';
       return (
-        <pre className="mt-4 overflow-x-auto rounded-lg bg-slate-900 text-slate-100 text-sm">
+        <pre className="mt-4 overflow-x-auto rounded-lg bg-slate-900 dark:bg-slate-950 text-slate-100 text-sm">
           <code className={`block px-4 py-3 font-mono ${languageClass}`.trim()} {...props}>
             {content}
           </code>
         </pre>
       );
     },
-    ul: ({ children }) => <ul className="mt-3 ml-5 list-disc space-y-1 text-slate-700 pr-4 sm:pr-6 lg:pr-10 text-justify">{children}</ul>,
-    ol: ({ children }) => <ol className="mt-3 ml-5 list-decimal space-y-1 text-slate-700 pr-4 sm:pr-6 lg:pr-10 text-justify">{children}</ol>,
-    li: ({ children }) => <li className="leading-6 text-slate-700 pr-2 sm:pr-6 lg:pr-10 text-justify">{children}</li>,
+    ul: ({ children }) => <ul className="mt-3 ml-5 list-disc space-y-1 text-slate-700 dark:text-slate-300 pr-4 sm:pr-6 lg:pr-10 text-justify">{children}</ul>,
+    ol: ({ children }) => <ol className="mt-3 ml-5 list-decimal space-y-1 text-slate-700 dark:text-slate-300 pr-4 sm:pr-6 lg:pr-10 text-justify">{children}</ol>,
+    li: ({ children }) => <li className="leading-6 text-slate-700 dark:text-slate-300 pr-2 sm:pr-6 lg:pr-10 text-justify">{children}</li>,
     blockquote: ({ children }) => (
-      <blockquote className="border-l-4 border-slate-200 pl-4 pr-4 sm:pr-6 lg:pr-10 italic text-slate-600 text-justify">{children}</blockquote>
+      <blockquote className="border-l-4 border-slate-200 dark:border-slate-700 pl-4 pr-4 sm:pr-6 lg:pr-10 italic text-slate-600 dark:text-slate-400 text-justify">{children}</blockquote>
     ),
-    h2: ({ children }) => <h2 className="mt-6 text-lg font-semibold text-slate-900 pr-4 sm:pr-6 lg:pr-10">{children}</h2>,
-    h3: ({ children }) => <h3 className="mt-4 text-base font-semibold text-slate-900 pr-4 sm:pr-6 lg:pr-10">{children}</h3>,
-    hr: () => <hr className="my-6 border-slate-200" />,
+    h2: ({ children }) => <h2 className="mt-6 text-lg font-semibold text-slate-900 dark:text-white pr-4 sm:pr-6 lg:pr-10">{children}</h2>,
+    h3: ({ children }) => <h3 className="mt-4 text-base font-semibold text-slate-900 dark:text-white pr-4 sm:pr-6 lg:pr-10">{children}</h3>,
+    hr: () => <hr className="my-6 border-slate-200 dark:border-slate-700" />,
   } as Components;
 }
 
-const bodyMarkdownComponents = createMarkdownComponents('mb-4 leading-7 text-slate-700 text-justify pr-4 sm:pr-6 lg:pr-10');
-const pointMarkdownComponents = createMarkdownComponents('font-semibold text-slate-800', 'span');
+const bodyMarkdownComponents = createMarkdownComponents('mb-4 leading-7 text-slate-700 dark:text-slate-300 text-justify pr-4 sm:pr-6 lg:pr-10');
+const pointMarkdownComponents = createMarkdownComponents('font-semibold text-slate-800 dark:text-slate-200', 'span');
 
 interface MaterialNode {
   milestoneIndex: number;
@@ -253,44 +253,44 @@ export default function IncrementalMaterial({ roadmapId, m, s, initialMaterial }
     return (
       <article className="mb-10" aria-busy="true" aria-label="Memuat materi">
         {/* Hero image placeholder */}
-        <div className="w-full h-48 md:h-56 rounded-lg bg-slate-200 animate-pulse" />
+        <div className="w-full h-48 md:h-56 rounded-lg bg-slate-200 dark:bg-slate-700 animate-pulse" />
         {/* Title */}
-        <div className="mt-6 h-6 w-2/3 max-w-xl bg-slate-200 rounded animate-pulse" />
+        <div className="mt-6 h-6 w-2/3 max-w-xl bg-slate-200 dark:bg-slate-700 rounded animate-pulse" />
         {/* Body lines */}
         <div className="mt-4 space-y-2">
-          <div className="h-4 w-full bg-slate-200 rounded animate-pulse" />
-          <div className="h-4 w-11/12 bg-slate-200 rounded animate-pulse" />
-          <div className="h-4 w-5/6 bg-slate-200 rounded animate-pulse" />
-          <div className="h-4 w-2/3 bg-slate-200 rounded animate-pulse" />
+          <div className="h-4 w-full bg-slate-200 dark:bg-slate-700 rounded animate-pulse" />
+          <div className="h-4 w-11/12 bg-slate-200 dark:bg-slate-700 rounded animate-pulse" />
+          <div className="h-4 w-5/6 bg-slate-200 dark:bg-slate-700 rounded animate-pulse" />
+          <div className="h-4 w-2/3 bg-slate-200 dark:bg-slate-700 rounded animate-pulse" />
         </div>
         {/* Points placeholder */}
         <div className="mt-6 space-y-3">
-          <div className="h-4 w-40 bg-slate-200 rounded animate-pulse" />
-          <div className="h-4 w-52 bg-slate-200 rounded animate-pulse" />
-          <div className="h-4 w-32 bg-slate-200 rounded animate-pulse" />
+          <div className="h-4 w-40 bg-slate-200 dark:bg-slate-700 rounded animate-pulse" />
+          <div className="h-4 w-52 bg-slate-200 dark:bg-slate-700 rounded animate-pulse" />
+          <div className="h-4 w-32 bg-slate-200 dark:bg-slate-700 rounded animate-pulse" />
         </div>
         {/* Sources placeholder */}
-        <div className="mt-8 border-t border-slate-200 pt-6 space-y-3">
-          <div className="h-4 w-44 bg-slate-200 rounded animate-pulse" />
-          <div className="h-3 w-3/4 bg-slate-200 rounded animate-pulse" />
-          <div className="h-3 w-2/3 bg-slate-200 rounded animate-pulse" />
+        <div className="mt-8 border-t border-slate-200 dark:border-slate-700 pt-6 space-y-3">
+          <div className="h-4 w-44 bg-slate-200 dark:bg-slate-700 rounded animate-pulse" />
+          <div className="h-3 w-3/4 bg-slate-200 dark:bg-slate-700 rounded animate-pulse" />
+          <div className="h-3 w-2/3 bg-slate-200 dark:bg-slate-700 rounded animate-pulse" />
         </div>
         {/* Flashcards placeholder via dynamic loader already handled */}
         <div className="mt-10 space-y-3" aria-hidden>
-          <div className="h-4 w-32 bg-slate-200 rounded animate-pulse" />
-          <div className="h-3 w-full bg-slate-200 rounded animate-pulse" />
-          <div className="h-3 w-5/6 bg-slate-200 rounded animate-pulse" />
-          <div className="h-3 w-2/3 bg-slate-200 rounded animate-pulse" />
+          <div className="h-4 w-32 bg-slate-200 dark:bg-slate-700 rounded animate-pulse" />
+          <div className="h-3 w-full bg-slate-200 dark:bg-slate-700 rounded animate-pulse" />
+          <div className="h-3 w-5/6 bg-slate-200 dark:bg-slate-700 rounded animate-pulse" />
+          <div className="h-3 w-2/3 bg-slate-200 dark:bg-slate-700 rounded animate-pulse" />
         </div>
-        <div className="mt-4 text-xs text-slate-500">Menyiapkan materi…</div>
+        <div className="mt-4 text-xs text-slate-500 dark:text-slate-400">Menyiapkan materi…</div>
       </article>
     );
   }
   if (error) {
-    return <div className="text-sm text-red-600">{error}</div>;
+    return <div className="text-sm text-red-600 dark:text-red-400">{error}</div>;
   }
   if (!material) {
-    return <div className="text-sm text-slate-500">Materi belum tersedia.</div>;
+    return <div className="text-sm text-slate-500 dark:text-slate-400">Materi belum tersedia.</div>;
   }
 
   // Navigation state (next material / quiz) removed; parent component manages broader flow now.
@@ -298,7 +298,7 @@ export default function IncrementalMaterial({ roadmapId, m, s, initialMaterial }
   return (
     <article className="mb-10" key={`${roadmapId}-${m}-${s}`}>
   {/* Hero image removed (previously ReaderHeroImageServer) */}
-      <h2 className="mt-6 text-lg font-bold text-slate-900">{material.title}</h2>
+      <h2 className="mt-6 text-lg font-bold text-slate-900 dark:text-white">{material.title}</h2>
       {bodyContent ? (
         <div className="mt-2">
           <ReactMarkdown
@@ -310,7 +310,7 @@ export default function IncrementalMaterial({ roadmapId, m, s, initialMaterial }
         </div>
       ) : null}
       {pointItems.length ? (
-        <ul className="mt-4 space-y-2 list-disc list-inside text-slate-800">
+        <ul className="mt-4 space-y-2 list-disc list-inside text-slate-800 dark:text-slate-200">
           {pointItems.map((p: string, pi: number) => (
             <li key={pi} className="leading-6">
               <ReactMarkdown
@@ -324,17 +324,17 @@ export default function IncrementalMaterial({ roadmapId, m, s, initialMaterial }
         </ul>
       ) : null}
       {/* Sources (Sumber Referensi) */}
-      <div className="mt-8 border-t border-slate-200 pt-6">
+      <div className="mt-8 border-t border-slate-200 dark:border-slate-700 pt-6">
         <div className="flex items-start justify-between gap-3">
-          <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-2">Sumber Referensi
-            {sourcesLoading ? <span className="text-xs font-normal text-slate-500">(memuat…)</span> : null}
+          <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">Sumber Referensi
+            {sourcesLoading ? <span className="text-xs font-normal text-slate-500 dark:text-slate-400">(memuat…)</span> : null}
           </h3>
           {(sources?.length || sourcesError) ? (
             <button
               type="button"
               onClick={() => fetchSources()}
               disabled={sourcesLoading}
-              className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex items-center gap-1 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-600 dark:text-slate-300 transition hover:bg-slate-100 dark:hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-60"
               title="Cari ulang sumber referensi"
               aria-label="Cari ulang sumber referensi"
             >
@@ -343,12 +343,12 @@ export default function IncrementalMaterial({ roadmapId, m, s, initialMaterial }
             </button>
           ) : null}
         </div>
-        <p className="mt-2 text-xs text-slate-500">Gunakan tautan berikut untuk pendalaman materi. Jelajahi halaman sumber agar pembelajaranmu berlanjut lebih jauh.</p>
+        <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">Gunakan tautan berikut untuk pendalaman materi. Jelajahi halaman sumber agar pembelajaranmu berlanjut lebih jauh.</p>
         {sourcesError && !sourcesLoading ? (
-          <div className="mt-2 text-xs text-red-600">{sourcesError}</div>
+          <div className="mt-2 text-xs text-red-600 dark:text-red-400">{sourcesError}</div>
         ) : null}
         {!sourcesLoading && (!sources || !sources.length) && !sourcesError ? (
-          <div className="mt-2 text-xs text-slate-500">Belum ada sumber ditemukan.</div>
+          <div className="mt-2 text-xs text-slate-500 dark:text-slate-400">Belum ada sumber ditemukan.</div>
         ) : null}
         <ul className="mt-3 space-y-2">
           {sources?.map((sRef, idx) => (
@@ -357,12 +357,12 @@ export default function IncrementalMaterial({ roadmapId, m, s, initialMaterial }
                 href={sRef.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-sm text-blue-700 hover:text-blue-900 underline decoration-blue-300 hover:decoration-blue-500 break-words"
+                className="text-sm text-blue-700 dark:text-blue-400 hover:text-blue-900 dark:hover:text-blue-300 underline decoration-blue-300 dark:decoration-blue-700 hover:decoration-blue-500 dark:hover:decoration-blue-500 break-words"
               >{sRef.title}</a>
             </li>
           ))}
         </ul>
-        <p className="mt-4 text-[11px] text-slate-500 leading-relaxed">Sumber diambil otomatis sebagai pijakan belajar lanjutan. Selalu verifikasi keandalan link sebelum dijadikan acuan utama.</p>
+        <p className="mt-4 text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">Sumber diambil otomatis sebagai pijakan belajar lanjutan. Selalu verifikasi keandalan link sebelum dijadikan acuan utama.</p>
       </div>
       <FlashcardsInline initialCtx={{ title: material?.title || '', body: material?.body || '', points: Array.isArray(material?.points) ? material.points : [], roadmapId, m, s }} />
       {/* Removed explicit back link; header already provides navigation. */}
