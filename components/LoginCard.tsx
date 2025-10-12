@@ -1,7 +1,6 @@
 // components/LoginCard.tsx
 "use client";
 
-import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { FcGoogle } from "react-icons/fc";
 import { useState, Fragment } from "react";
@@ -9,7 +8,6 @@ import { Dialog, Transition } from "@headlessui/react";
 import { X } from "lucide-react";
 
 export default function LoginCard() {
-  const router = useRouter();
   const [showTerms, setShowTerms] = useState(false);
   const [showPrivacy, setShowPrivacy] = useState(false);
 
@@ -150,7 +148,7 @@ export default function LoginCard() {
                     <div>
                       <h3 className="font-semibold text-slate-900 dark:text-white mb-2">7. Pembatasan Tanggung Jawab</h3>
                       <p>
-                        NEXTSTEP disediakan "sebagaimana adanya" tanpa jaminan apapun. Kami tidak bertanggung jawab atas kerugian langsung, tidak langsung, insidental, atau konsekuensial yang timbul dari penggunaan atau ketidakmampuan menggunakan layanan.
+                        NEXTSTEP disediakan &quot;sebagaimana adanya&quot; tanpa jaminan apapun. Kami tidak bertanggung jawab atas kerugian langsung, tidak langsung, insidental, atau konsekuensial yang timbul dari penggunaan atau ketidakmampuan menggunakan layanan.
                       </p>
                     </div>
 
@@ -345,7 +343,7 @@ export default function LoginCard() {
                     <div>
                       <h3 className="font-semibold text-slate-900 dark:text-white mb-2">11. Perubahan Kebijakan</h3>
                       <p>
-                        Kami dapat memperbarui Kebijakan Privasi ini dari waktu ke waktu. Perubahan akan diposting di halaman ini dengan tanggal "Terakhir diperbarui" yang baru. Kami mendorong Anda untuk meninjau kebijakan ini secara berkala.
+                        Kami dapat memperbarui Kebijakan Privasi ini dari waktu ke waktu. Perubahan akan diposting di halaman ini dengan tanggal &quot;Terakhir diperbarui&quot; yang baru. Kami mendorong Anda untuk meninjau kebijakan ini secara berkala.
                       </p>
                     </div>
 
