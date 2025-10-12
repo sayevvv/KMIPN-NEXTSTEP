@@ -8,8 +8,7 @@ _AI-assisted personalized roadmap & incremental learning platform._
 
 Roadmaps ➜ Incremental Materials ➜ Context-Aware Assistant ➜ Practice ➜ Progress & Rating.
 
-[🌐 Live Demo](https://nextstep-kmipn.vercel.app)
-Disarankan untuk login menggunakan *Google* untuk performa maksimal
+🌐 https://nextstep-kmipn.vercel.app
 
 </div>
 
